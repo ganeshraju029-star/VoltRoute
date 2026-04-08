@@ -1,0 +1,52 @@
+name: voltroute_mobile
+description: VoltRoute — Smart EV Trip Billing, Route Planning & Charging Assistant
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.3.0
+  firebase_auth: ^5.1.0
+  firebase_database: ^11.1.0
+
+  # Maps
+  google_maps_flutter: ^2.6.1
+
+  # Navigation
+  go_router: ^14.2.0
+
+  # State Management
+  flutter_riverpod: ^2.5.1
+
+  # Voice Input
+  speech_to_text: ^6.6.2
+
+  # HTTP (OSRM routing + Nominatim geocoding)
+  http: ^1.2.1
+
+  # Location
+  geolocator: ^12.0.0
+
+  # Offline cache
+  shared_preferences: ^2.3.1
+
+  # UI extras
+  shimmer: ^3.0.0
+  flutter_animate: ^4.5.0
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
