@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>VoltRoute | VoltPath — Stations & Billing</title>
+    <meta name="description" content="Explore EV charging stations across India, compare costs, and generate trip bills." />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script id="tailwind-config">
+        tailwind.config = { darkMode:"class", theme:{ extend:{
+            colors:{"on-background":"#191b23","background":"#faf8ff","on-secondary-container":"#00714d","outline":"#737686","on-surface-variant":"#434655","surface-container":"#ededf9","surface-container-highest":"#e1e2ed","secondary-fixed":"#6ffbbe","primary-fixed":"#dbe1ff","error-container":"#ffdad6","on-primary":"#ffffff","error":"#ba1a1a","outline-variant":"#c3c6d7","on-surface":"#191b23","surface":"#faf8ff","secondary":"#006c49","surface-container-high":"#e7e7f3","secondary-container":"#6cf8bb","tertiary":"#4d556b","surface-container-low":"#f3f3fe","inverse-primary":"#b4c5ff","primary-container":"#2563eb","primary":"#004ac6","surface-variant":"#e1e2ed","on-primary-container":"#eeefff","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","inverse-surface":"#2e3039"},
+            borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},
+            fontFamily:{headline:["Manrope"],body:["Inter"],label:["Inter"]}
+        }}}
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        body { font-family: 'Inter', sans-serif; }
+        h1,h2,h3 { font-family: 'Manrope', sans-serif; }
+        .glass-panel { background: rgba(255,255,255,0.85); backdrop-filter: blur(20px); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .station-item { transition: all 0.2s ease; }
+        .station-item:hover { transform: translateX(4px); }
+        #stationMap { z-index: 1; }
+        .leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; border: none !important; }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body overflow-hidden">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl flex justify-between items-center px-6 h-16">
+        <div class="flex items-center gap-8">
+            <a href="/app/main_dashboard/code.html" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+            <nav class="hidden md:flex gap-6">
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/main_dashboard/code.html">Dashboard</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/analytics_dashboard/code.html">Analytics</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/trip_history/code.html">History</a>
+                <a class="text-blue-700 font-bold border-b-2 border-blue-600" href="#">Stations</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-16 h-screen flex">
+        <!-- Side Panel -->
+        <section class="w-full sm:w-[380px] h-full bg-surface-container-low overflow-y-auto hide-scrollbar p-5 flex flex-col gap-5 z-10 shadow-xl shadow-slate-900/5">
+            <div>
+                <h1 class="text-2xl font-extrabold font-headline tracking-tight text-on-surface">Station Explorer</h1>
+                <p class="text-sm text-tertiary mt-1">Discover EV charging & swap stations across India.</p>
+            </div>
+
+            <!-- City Selector -->
+            <div>
+                <label class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1 block">Metro City</label>
+                <select id="citySelect" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium shadow-sm focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    <option value="">All Cities</option>
+                </select>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap gap-2">
+                <button class="filter-btn active px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100" data-filter="">All</button>
+                <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all" data-filter="fast">⚡ Fast</button>
+                <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all" data-filter="standard">🔌 Standard</button>
+                <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all" data-filter="swap">🔋 Swap</button>
+            </div>
+
+            <!-- Station Count -->
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                <span id="stationCountLabel" class="text-xs font-bold text-slate-500 uppercase tracking-wider">20 stations found</span>
+            </div>
+
+            <!-- Station List -->
+            <div id="stationList" class="space-y-3 flex-1"></div>
+
+            <!-- Bill Calculator -->
+            <div class="border-t border-slate-200/50 pt-5 mt-auto">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+                    <h3 class="text-lg font-bold">Quick Bill Calculator</h3>
+                </div>
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Distance (km)</label>
+                            <input id="billDist" type="number" value="150" class="w-full bg-surface-container-lowest border-none rounded-xl px-3 py-2.5 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Efficiency</label>
+                            <input id="billEff" type="number" step="0.1" value="8" class="w-full bg-surface-container-lowest border-none rounded-xl px-3 py-2.5 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" />
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-500">State</label>
+                            <select id="billState" class="w-full bg-surface-container-lowest border-none rounded-xl px-3 py-2.5 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20 cursor-pointer"></select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Mode</label>
+                            <select id="billMode" class="w-full bg-surface-container-lowest border-none rounded-xl px-3 py-2.5 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                                <option value="public">Public</option>
+                                <option value="home">Home</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="btnCalcBill" class="w-full py-3 bg-gradient-to-br from-primary to-primary-container text-white font-bold rounded-xl shadow-lg shadow-primary/20 active:scale-95 transition-transform text-sm">
+                        ⚡ Generate Bill
+                    </button>
+
+                    <!-- Bill Result -->
+                    <div id="billResult" class="hidden bg-white p-4 rounded-2xl space-y-2 shadow-sm">
+                        <div class="flex justify-between text-xs"><span class="text-slate-500">Energy Needed</span><span id="brEnergy" class="font-bold">—</span></div>
+                        <div class="flex justify-between text-xs"><span class="text-slate-500">Unit Rate</span><span id="brRate" class="font-bold">—</span></div>
+                        <div class="flex justify-between text-xs"><span class="text-slate-500">Charging Cost</span><span id="brCharge" class="font-bold">—</span></div>
+                        <div class="flex justify-between text-xs"><span class="text-slate-500">Service Fee</span><span class="font-bold">₹10.00</span></div>
+                        <div class="border-t border-slate-100 pt-2 flex justify-between">
+                            <span class="text-xs font-bold text-slate-500 uppercase">Total Bill</span>
+                            <span id="brTotal" class="text-lg font-extrabold text-primary">—</span>
+                        </div>
+                        <div class="flex justify-between text-xs"><span class="text-slate-500">Invoice</span><span id="brInvoice" class="font-bold text-secondary">—</span></div>
+                        <div class="border-t border-slate-100 pt-2 mt-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">vs. Petrol</p>
+                            <div class="flex justify-between text-xs"><span class="text-orange-500 font-bold">Petrol Cost</span><span id="brPetrol" class="font-bold text-orange-500">—</span></div>
+                            <div class="flex justify-between text-xs mt-1"><span class="text-secondary font-bold">You Save</span><span id="brSaving" class="font-bold text-secondary">—</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simple Footer -->
+                <div class="mt-8 pt-8 border-t border-slate-200/50 flex flex-col gap-4 pb-20 md:pb-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-lg font-bold tracking-tight text-blue-700 font-headline">VoltRoute</span>
+                        <div class="flex items-center gap-2">
+                            <div class="w-1.5 h-1.5 bg-secondary rounded-full animate-pulse"></div>
+                            <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Live Status: Optimal</span>
+                        </div>
+                    </div>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest leading-loose">
+                        © 2026 Powered by Kinetic Horizon.<br>
+                        High-Precision EV Intelligence.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Map -->
+        <section class="flex-1 relative hidden sm:block">
+            <div id="stationMap" class="absolute inset-0"></div>
+            <!-- Legend -->
+            <div class="absolute top-6 right-6 z-10 glass-panel p-4 rounded-2xl shadow-lg">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">Station Types</h4>
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-primary"></div><span class="text-xs font-medium">Fast Charger</span></div>
+                    <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-secondary"></div><span class="text-xs font-medium">Battery Swap</span></div>
+                    <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-tertiary"></div><span class="text-xs font-medium">Standard</span></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Nav -->
+    <nav class="lg:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl h-16 flex items-center justify-around px-4 z-50 border-t border-slate-100">
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="text-[10px]">Dashboard</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/analytics_dashboard/code.html"><span class="material-symbols-outlined">insights</span><span class="text-[10px]">Analytics</span></a>
+        <a class="flex flex-col items-center gap-1 text-blue-700 font-bold" href="#"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">ev_station</span><span class="text-[10px]">Stations</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/settings/code.html"><span class="material-symbols-outlined">settings</span><span class="text-[10px]">Settings</span></a>
+    </nav>
+
+    <script type="module">
+        import { AuthService, StationService, BillingService, METRO_CITIES, STATE_RATES, CHARGING_STATIONS, showToast, formatINR, PAGES } from '/app/app-services.js';
+
+        let map, markers = [];
+        let activeFilter = '';
+        let activeCity = '';
+
+        // Auth
+        let demoUser = null;
+        try { demoUser = JSON.parse(localStorage.getItem('vr_demo_user')); } catch(e) {}
+        AuthService.init((user) => { if (!user && !demoUser) window.location.href = PAGES.auth; });
+
+        // Populate cities
+        const citySelect = document.getElementById('citySelect');
+        citySelect.innerHTML = '<option value="">All Cities</option>' + METRO_CITIES.map(c => `<option value="${c.cityName}">${c.cityName}, ${c.state}</option>`).join('');
+
+        // Populate bill states
+        const billState = document.getElementById('billState');
+        billState.innerHTML = Object.keys(STATE_RATES).map(s => `<option value="${s}" ${s==='Kerala'?'selected':''}>${s}</option>`).join('');
+
+        // Init map
+        function initMap() {
+            map = L.map('stationMap', { center: [20.5, 78.9], zoom: 5, zoomControl: true });
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap', maxZoom: 18
+            }).addTo(map);
+            renderStations();
+        }
+
+        function renderStations() {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            let stations = StationService.getAllStations();
+            if (activeCity) stations = stations.filter(s => s.city.toLowerCase() === activeCity.toLowerCase());
+            if (activeFilter === 'fast') stations = stations.filter(s => s.stationType.includes('Fast'));
+            else if (activeFilter === 'standard') stations = stations.filter(s => s.stationType.includes('Standard'));
+            else if (activeFilter === 'swap') stations = stations.filter(s => s.isBatterySwapAvailable);
+
+            document.getElementById('stationCountLabel').textContent = `${stations.length} stations found`;
+
+            // Map markers
+            stations.forEach(s => {
+                const color = s.stationType.includes('Fast') ? '#004ac6' : s.isBatterySwapAvailable ? '#006c49' : '#4d556b';
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div style="background:${color}; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,0.25); border:2px solid white;">
+                        <span style="color:white; font-size:12px;" class="material-symbols-outlined">${s.isBatterySwapAvailable ? 'battery_charging_full' : 'ev_station'}</span>
+                    </div>`,
+                    iconSize: [24, 24], iconAnchor: [12, 12]
+                });
+                const m = L.marker([s.lat, s.lng], { icon }).addTo(map);
+                m.bindPopup(`<div style="font-family:Inter,sans-serif; min-width:180px;">
+                    <h4 style="font-family:Manrope,sans-serif; font-weight:800; font-size:13px; margin:0 0 4px;">${s.name}</h4>
+                    <p style="color:#4d556b; font-size:11px; margin:0 0 6px;">${s.city}, ${s.state}</p>
+                    <p style="font-size:10px;"><b>Type:</b> ${s.stationType}</p>
+                    <p style="font-size:10px;"><b>Connectors:</b> ${s.connectorTypes.join(', ')}</p>
+                    ${s.pricePerUnit > 0 ? `<p style="font-size:10px;"><b>Rate:</b> ₹${s.pricePerUnit}/kWh</p>` : '<p style="font-size:10px; color:#006c49;"><b>Free charging</b></p>'}
+                </div>`);
+                markers.push(m);
+            });
+
+            // Zoom to fit
+            if (stations.length > 0) {
+                const group = L.featureGroup(markers);
+                map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 12 });
+            }
+
+            // List
+            const list = document.getElementById('stationList');
+            list.innerHTML = stations.map(s => {
+                const typeColor = s.stationType.includes('Fast') ? 'bg-primary-fixed text-primary' : s.isBatterySwapAvailable ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container text-tertiary';
+                return `
+                <div class="station-item bg-surface-container-lowest rounded-xl p-3 cursor-pointer hover:shadow-md" onclick="flyTo(${s.lat}, ${s.lng})">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg ${typeColor} flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-sm">${s.isBatterySwapAvailable ? 'battery_charging_full' : 'ev_station'}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-sm text-on-surface truncate">${s.name}</h4>
+                            <p class="text-xs text-slate-500">${s.city}, ${s.state}</p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            ${s.pricePerUnit > 0 ? `<p class="text-sm font-bold">₹${s.pricePerUnit}</p><p class="text-[10px] text-slate-400">/kWh</p>` : '<p class="text-xs font-bold text-secondary">Free</p>'}
+                        </div>
+                    </div>
+                    <div class="flex gap-1 mt-2 flex-wrap">
+                        ${s.connectorTypes.map(c => `<span class="px-2 py-0.5 rounded-full bg-surface-container text-[10px] font-bold text-slate-500">${c}</span>`).join('')}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.flyTo = (lat, lng) => { map.flyTo([lat, lng], 14, { duration: 1 }); };
+
+        // Filters
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all');
+                btn.className = 'filter-btn active px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100';
+                activeFilter = btn.dataset.filter;
+                renderStations();
+            });
+        });
+
+        citySelect.addEventListener('change', () => {
+            activeCity = citySelect.value;
+            renderStations();
+            if (activeCity) {
+                const city = METRO_CITIES.find(c => c.cityName === activeCity);
+                if (city) map.flyTo([city.lat, city.lng], 11, { duration: 1 });
+            }
+        });
+
+        // Bill Calculator
+        document.getElementById('btnCalcBill').addEventListener('click', () => {
+            const dist = parseFloat(document.getElementById('billDist').value) || 100;
+            const eff = parseFloat(document.getElementById('billEff').value) || 8;
+            const state = document.getElementById('billState').value;
+            const mode = document.getElementById('billMode').value;
+            const rate = STATE_RATES[state] || STATE_RATES['Kerala'];
+            const unitRate = mode === 'home' ? rate.homeRate : rate.publicRate;
+
+            const energy = BillingService.calculateEnergyNeeded(dist, eff);
+            const bill = BillingService.generateBill(energy, unitRate);
+            const fuel = BillingService.compareFuelCost(dist, bill.totalAmount);
+
+            document.getElementById('brEnergy').textContent = energy + ' kWh';
+            document.getElementById('brRate').textContent = `₹${unitRate}/kWh (${mode})`;
+            document.getElementById('brCharge').textContent = formatINR(bill.chargingCost);
+            document.getElementById('brTotal').textContent = formatINR(bill.totalAmount);
+            document.getElementById('brInvoice').textContent = bill.invoiceNumber;
+            document.getElementById('brPetrol').textContent = formatINR(fuel.petrolCost);
+            document.getElementById('brSaving').textContent = `${formatINR(fuel.savingsVsPetrol)} (${fuel.savingsPercentVsPetrol}%)`;
+
+            document.getElementById('billResult').classList.remove('hidden');
+            showToast('Bill generated!', 'success');
+        });
+
+        initMap();
+    </script>
+</body>
+</html>
+

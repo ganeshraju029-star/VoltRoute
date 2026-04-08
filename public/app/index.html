@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltRoute - Quick Access</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #1a202c;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+        }
+        .link-card {
+            display: block;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: #f7fafc;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #2d3748;
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+        .link-card:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .link-card h3 {
+            margin-bottom: 5px;
+            color: #2d3748;
+        }
+        .link-card p {
+            color: #718096;
+            font-size: 0.9em;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #48bb78;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.75em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ VoltRoute EV Planner</h1>
+        <p class="subtitle">Select a page to preview:</p>
+
+        <a href="/app/main_dashboard/code.html" class="link-card">
+            <h3>🗺️ Main Dashboard <span class="badge">NEW</span></h3>
+            <p>Trip planning with GPS navigation - Start Trip button & live tracking arrow</p>
+        </a>
+
+        <a href="/app/authentication/code.html" class="link-card">
+            <h3>🔐 Authentication</h3>
+            <p>Login and signup page</p>
+        </a>
+
+        <a href="/app/volt_path/code.html" class="link-card">
+            <h3>🔌 Stations & Billing</h3>
+            <p>EV charging station explorer and bill calculator</p>
+        </a>
+
+        <a href="/app/analytics_dashboard/code.html" class="link-card">
+            <h3>📊 Analytics</h3>
+            <p>Trip analytics and insights</p>
+        </a>
+
+        <a href="/app/trip_history/code.html" class="link-card">
+            <h3>📜 Trip History</h3>
+            <p>Past and planned trips</p>
+        </a>
+
+        <a href="/app/settings/code.html" class="link-card">
+            <h3>⚙️ Settings</h3>
+            <p>User preferences and configuration</p>
+        </a>
+    </div>
+</body>
+</html>
+
+

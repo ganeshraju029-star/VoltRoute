@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+
+# Environment variables (keep .env.example, ignore .env.local)
+.env.local
+.env*.local
+
+# Firebase admin credentials
+*.json
+!firebase.json
+!firestore.indexes.json
+!database.rules.json
+!package.json
+!package-lock.json
+!tsconfig.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

@@ -1,0 +1,371 @@
+﻿<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>VoltRoute | Analytics Dashboard</title>
+    <meta name="description" content="Track your EV efficiency, cost savings, and environmental impact with VoltRoute analytics." />
+    <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = { darkMode:"class", theme:{ extend:{
+            colors:{"on-background":"#191b23","background":"#faf8ff","on-secondary-container":"#00714d","outline":"#737686","on-surface-variant":"#434655","surface-container":"#ededf9","surface-container-highest":"#e1e2ed","secondary-fixed":"#6ffbbe","primary-fixed":"#dbe1ff","error-container":"#ffdad6","on-primary":"#ffffff","error":"#ba1a1a","outline-variant":"#c3c6d7","on-surface":"#191b23","surface":"#faf8ff","secondary":"#006c49","surface-container-high":"#e7e7f3","secondary-container":"#6cf8bb","tertiary":"#4d556b","surface-container-low":"#f3f3fe","inverse-primary":"#b4c5ff","primary-container":"#2563eb","primary":"#004ac6","surface-variant":"#e1e2ed","on-primary-container":"#eeefff","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","inverse-surface":"#2e3039","tertiary-fixed":"#dae2fd","on-tertiary-fixed":"#131b2e"},
+            borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},
+            fontFamily:{headline:["Manrope"],body:["Inter"],label:["Inter"]}
+        }}}
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .glass-panel { background: rgba(255,255,255,0.7); backdrop-filter: blur(20px); }
+        .stat-card { transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-4px); }
+        .bar-animate { animation: growBar 1s ease forwards; transform-origin: bottom; }
+        @keyframes growBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body selection:bg-primary-fixed">
+    <!-- TopAppBar -->
+    <nav class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl flex justify-between items-center px-6 h-16">
+        <div class="flex items-center gap-8">
+            <a href="/app/main_dashboard/code.html" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+            <div class="hidden md:flex items-center gap-6">
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/main_dashboard/code.html">Dashboard</a>
+                <a class="text-blue-700 font-bold border-b-2 border-blue-600" href="#">Analytics</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/trip_history/code.html">History</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/settings/code.html">Preferences</a>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+            </div>
+        </div>
+    </nav>
+    <!-- SideNav -->
+    <aside class="fixed left-0 top-0 h-full pt-20 z-40 w-64 hidden lg:flex flex-col bg-slate-50">
+        <div class="px-6 mb-8">
+            <h2 class="text-lg font-black tracking-widest uppercase text-slate-900 font-headline">THE KINETIC HORIZON</h2>
+            <p class="text-xs text-slate-500 font-medium">Precision EV Navigation</p>
+        </div>
+        <nav class="flex flex-col gap-1">
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="font-medium text-sm">Dashboard</span></a>
+            <a class="flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-700 rounded-xl mx-2 shadow-sm" href="#"><span class="material-symbols-outlined">insights</span><span class="font-medium text-sm">Analytics</span></a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/trip_history/code.html"><span class="material-symbols-outlined">history</span><span class="font-medium text-sm">History</span></a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/settings/code.html"><span class="material-symbols-outlined">settings</span><span class="font-medium text-sm">Preferences</span></a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/volt_path/code.html"><span class="material-symbols-outlined">ev_station</span><span class="font-medium text-sm">Stations</span></a>
+        </nav>
+        <div class="mt-auto p-4 mx-4 mb-8 bg-gradient-to-br from-primary to-primary-container rounded-2xl text-white">
+            <p class="text-xs opacity-80 mb-1">Battery Status</p>
+            <div class="flex items-center justify-between mb-2"><span id="sidebarBattery" class="font-bold text-xl">84%</span><span class="material-symbols-outlined">ev_station</span></div>
+            <div class="w-full bg-white/20 h-1.5 rounded-full overflow-hidden"><div id="sidebarBar" class="bg-secondary-container h-full" style="width:84%"></div></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 pt-24 px-6 pb-12 min-h-screen">
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+            <div>
+                <h1 class="text-4xl font-extrabold tracking-tight font-headline text-on-surface mb-2">Efficiency Insights</h1>
+                <p class="text-tertiary font-body">Detailed breakdown of your electric vehicle performance and savings.</p>
+            </div>
+            <div class="flex items-center gap-3 bg-surface-container-low p-1.5 rounded-2xl">
+                <button class="period-btn active px-4 py-2 text-sm font-semibold rounded-xl bg-surface-container-lowest shadow-sm text-primary" data-period="30">Last 30 Days</button>
+                <button class="period-btn px-4 py-2 text-sm font-medium rounded-xl text-tertiary hover:bg-surface-container-high transition-colors" data-period="90">Quarterly</button>
+                <button class="period-btn px-4 py-2 text-sm font-medium rounded-xl text-tertiary hover:bg-surface-container-high transition-colors" data-period="365">Yearly</button>
+            </div>
+        </header>
+
+        <!-- Bento Stats -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div class="stat-card bg-surface-container-lowest p-6 rounded-3xl shadow-[0_12px_24px_rgba(25,27,35,0.04)]">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-secondary-container/20 rounded-2xl text-secondary"><span class="material-symbols-outlined">payments</span></div>
+                    <span id="savingsTrend" class="text-secondary font-bold text-xs flex items-center gap-1 bg-secondary-container/10 px-2 py-1 rounded-full">
+                        <span class="material-symbols-outlined text-xs">trending_up</span> +12%
+                    </span>
+                </div>
+                <h3 class="text-tertiary text-sm font-medium mb-1">Total Savings</h3>
+                <p id="totalSavings" class="text-3xl font-extrabold font-headline text-on-surface">₹0</p>
+                <p class="text-xs text-slate-400 mt-2">vs. petrol vehicle equivalent</p>
+            </div>
+            <div class="stat-card bg-surface-container-lowest p-6 rounded-3xl shadow-[0_12px_24px_rgba(25,27,35,0.04)]">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-primary-fixed rounded-2xl text-primary"><span class="material-symbols-outlined">bolt</span></div>
+                    <span class="text-primary font-bold text-xs flex items-center gap-1 bg-primary-fixed/20 px-2 py-1 rounded-full">
+                        <span class="material-symbols-outlined text-xs">trending_down</span> -4%
+                    </span>
+                </div>
+                <h3 class="text-tertiary text-sm font-medium mb-1">Energy Used</h3>
+                <p id="totalEnergy" class="text-3xl font-extrabold font-headline text-on-surface">0 <span class="text-lg font-medium text-tertiary">kWh</span></p>
+                <p id="avgEfficiency" class="text-xs text-slate-400 mt-2">Average efficiency: — km/kWh</p>
+            </div>
+            <div class="stat-card bg-surface-container-lowest p-6 rounded-3xl shadow-[0_12px_24px_rgba(25,27,35,0.04)]">
+                <div class="flex justify-between items-start mb-4"><div class="p-3 bg-tertiary-fixed rounded-2xl text-tertiary"><span class="material-symbols-outlined">route</span></div></div>
+                <h3 class="text-tertiary text-sm font-medium mb-1">Distance Covered</h3>
+                <p id="totalDistance" class="text-3xl font-extrabold font-headline text-on-surface">0 <span class="text-lg font-medium text-tertiary">km</span></p>
+                <p id="tripCount" class="text-xs text-slate-400 mt-2">0 trips completed</p>
+            </div>
+            <div class="stat-card bg-surface-container-lowest p-6 rounded-3xl shadow-[0_12px_24px_rgba(25,27,35,0.04)]">
+                <div class="flex justify-between items-start mb-4"><div class="p-3 bg-secondary-container text-on-secondary-container rounded-2xl"><span class="material-symbols-outlined">eco</span></div></div>
+                <h3 class="text-tertiary text-sm font-medium mb-1">CO₂ Avoided</h3>
+                <p id="totalCO2" class="text-3xl font-extrabold font-headline text-on-surface">0 <span class="text-lg font-medium text-tertiary">kg</span></p>
+                <p id="treesEquiv" class="text-xs text-slate-400 mt-2">Equivalent to 0 trees planted</p>
+            </div>
+        </section>
+
+        <!-- Charts Row -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            <!-- Cost Chart -->
+            <div class="xl:col-span-2 bg-surface-container-lowest p-8 rounded-[2rem] shadow-[0_12px_24px_rgba(25,27,35,0.04)]">
+                <div class="flex items-center justify-between mb-10">
+                    <div>
+                        <h2 class="text-2xl font-bold font-headline text-on-surface">Cost & Savings Trend</h2>
+                        <p class="text-tertiary text-sm">Monthly EV cost vs. petrol equivalent</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-primary"></span><span class="text-xs font-medium text-tertiary">EV Cost</span></div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-secondary"></span><span class="text-xs font-medium text-tertiary">Savings</span></div>
+                    </div>
+                </div>
+                <div id="costChart" class="relative h-[300px] w-full flex items-end justify-between px-2 gap-3">
+                    <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                        <div class="w-full border-t border-slate-100"></div><div class="w-full border-t border-slate-100"></div>
+                        <div class="w-full border-t border-slate-100"></div><div class="w-full border-t border-slate-100"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Energy Source Donut -->
+            <div class="bg-surface-container-lowest p-8 rounded-[2rem] shadow-[0_12px_24px_rgba(25,27,35,0.04)] flex flex-col">
+                <h2 class="text-2xl font-bold font-headline text-on-surface mb-6">Charging Breakdown</h2>
+                <div class="flex-1 flex flex-col justify-center gap-8">
+                    <div class="relative flex items-center justify-center">
+                        <div class="w-48 h-48 rounded-full flex items-center justify-center relative" style="background: conic-gradient(#004ac6 0% 55%, #006c49 55% 80%, #c3c6d7 80% 100%);">
+                            <div class="w-32 h-32 rounded-full bg-surface-container-lowest flex items-center justify-center">
+                                <div class="text-center">
+                                    <span id="donutPercent" class="block text-3xl font-extrabold font-headline">80%</span>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Public</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="text-sm font-medium">Public Fast Charge</span></div><span id="publicPct" class="font-bold">55%</span></div>
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="text-sm font-medium">Home Charging</span></div><span id="homePct" class="font-bold">25%</span></div>
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-slate-300"></span><span class="text-sm font-medium">Free/Swap</span></div><span id="freePct" class="font-bold">20%</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Row -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+            <!-- Top Routes -->
+            <div class="bg-surface-container-low p-8 rounded-[2rem]">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold font-headline">Top Routes</h2>
+                    <a href="/app/trip_history/code.html" class="text-primary font-bold text-sm">View All</a>
+                </div>
+                <div id="topRoutes" class="space-y-4"></div>
+            </div>
+            <!-- Vehicle Performance -->
+            <div class="bg-surface-container-lowest p-8 rounded-[2rem] border border-slate-100/50">
+                <h2 class="text-xl font-bold font-headline mb-6">Vehicle Performance</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-6 bg-surface-container-low rounded-2xl">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Avg. Cost/km</p>
+                        <p id="costPerKm" class="text-3xl font-extrabold font-headline">₹0</p>
+                        <div class="flex items-center gap-1 text-secondary text-xs mt-2 font-bold"><span class="material-symbols-outlined text-sm">verified</span> Excellent</div>
+                    </div>
+                    <div class="p-6 bg-surface-container-low rounded-2xl">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Trips This Month</p>
+                        <p id="monthTrips" class="text-3xl font-extrabold font-headline">0</p>
+                        <p class="text-xs text-slate-400 mt-2">Last 30 days</p>
+                    </div>
+                    <div class="p-6 bg-surface-container-low rounded-2xl col-span-2">
+                        <div class="flex justify-between items-center mb-4">
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Efficiency Rating</p>
+                            <span id="effRating" class="text-sm font-bold text-primary">A+ Optimal</span>
+                        </div>
+                        <div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden"><div id="effBar" class="h-full bg-gradient-to-r from-secondary to-secondary-container" style="width:92%"></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Professional Footer -->
+        <footer class="bg-white border-t border-slate-100 pt-16 pb-8 mt-24 -mx-6 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+                    <div class="col-span-1 lg:col-span-1">
+                        <a href="#" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+                        <p class="mt-4 text-slate-500 text-sm leading-relaxed max-w-xs font-body">
+                            Accelerating the transition to sustainable mobility with precision EV intelligence and real-time navigation.
+                        </p>
+                        <div class="flex gap-4 mt-6">
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">public</span></a>
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">alternate_email</span></a>
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">share</span></a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Platform</h4>
+                        <ul class="space-y-4 text-sm text-slate-500 font-medium font-body">
+                            <li><a href="/app/main_dashboard/code.html" class="hover:text-blue-600 transition-colors">Trip Planner</a></li>
+                            <li><a href="/app/volt_path/code.html" class="hover:text-blue-600 transition-colors">Station Explorer</a></li>
+                            <li><a href="/app/analytics_dashboard/code.html" class="text-blue-600">Insights Dashboard</a></li>
+                            <li><a href="/app/trip_history/code.html" class="hover:text-blue-600 transition-colors">Journey History</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Account</h4>
+                        <ul class="space-y-4 text-sm text-slate-500 font-medium font-body">
+                            <li><a href="/app/settings/code.html" class="hover:text-blue-600 transition-colors">Preferences</a></li>
+                            <li><a href="/app/settings/code.html" class="hover:text-blue-600 transition-colors">Manage Vehicles</a></li>
+                            <li><a href="#" class="hover:text-blue-600 transition-colors">Privacy Settings</a></li>
+                            <li><a href="#" class="hover:text-blue-600 transition-colors">Support Center</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Status</h4>
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-2.5 h-2.5 bg-secondary rounded-full animate-pulse"></div>
+                                <span class="text-xs font-bold text-secondary font-headline">Systems Optimal</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Active Journeys: 98,242</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-100 gap-4">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.1em]">© 2026 VoltRoute EV Platform. Built for the Kinetic Horizon.</p>
+                    <div class="flex gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                        <a href="#" class="hover:text-blue-600 transition-colors">Privacy</a>
+                        <a href="#" class="hover:text-blue-600 transition-colors">Terms</a>
+                        <a href="#" class="hover:text-blue-600 transition-colors">Cookie Policy</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Floating Voice Orb -->
+    <div class="fixed bottom-8 right-8 z-50">
+        <a href="/app/main_dashboard/code.html" class="w-14 h-14 rounded-full bg-gradient-to-tr from-primary to-secondary shadow-[0_12px_24px_rgba(25,27,35,0.2)] flex items-center justify-center text-white transform hover:scale-110 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-2xl">add_road</span>
+        </a>
+    </div>
+
+    <!-- Mobile Nav -->
+    <nav class="lg:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl h-16 flex items-center justify-around px-4 z-50 border-t border-slate-100">
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="text-[10px]">Dashboard</span></a>
+        <a class="flex flex-col items-center gap-1 text-blue-700 font-bold" href="#"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">insights</span><span class="text-[10px]">Analytics</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/trip_history/code.html"><span class="material-symbols-outlined">history</span><span class="text-[10px]">History</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/settings/code.html"><span class="material-symbols-outlined">settings</span><span class="text-[10px]">Settings</span></a>
+    </nav>
+
+    <script type="module">
+        import { AuthService, TripService, BillingService, formatINR, PAGES } from '/app/app-services.js';
+
+        let demoUser = null;
+        try { demoUser = JSON.parse(localStorage.getItem('vr_demo_user')); } catch(e) {}
+        AuthService.init((user) => { if (!user && !demoUser) window.location.href = PAGES.auth; });
+
+        // Period buttons
+        document.querySelectorAll('.period-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.period-btn').forEach(b => b.className = 'period-btn px-4 py-2 text-sm font-medium rounded-xl text-tertiary hover:bg-surface-container-high transition-colors');
+                btn.className = 'period-btn active px-4 py-2 text-sm font-semibold rounded-xl bg-surface-container-lowest shadow-sm text-primary';
+                loadAnalytics(parseInt(btn.dataset.period));
+            });
+        });
+
+        async function loadAnalytics(days = 30) {
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            let trips = [];
+            try { trips = await TripService.getTrips(userId); } catch(e) {}
+            trips = [...trips, ...TripService.getDemoTrips()];
+
+            const cutoff = new Date(Date.now() - days * 86400000);
+            const filtered = trips.filter(t => new Date(t.createdAt) >= cutoff);
+            const completed = filtered.filter(t => t.status === 'completed');
+
+            // Stats
+            const totalDist = completed.reduce((s, t) => s + (t.distanceKm || 0), 0);
+            const totalEnergy = completed.reduce((s, t) => s + (t.energyNeededKwh || 0), 0);
+            const totalEvCost = completed.reduce((s, t) => s + (t.estimatedCost || 0), 0);
+            const totalPetrolCost = completed.reduce((s, t) => s + ((t.distanceKm || 0) / 15 * 105), 0);
+            const totalSavings = totalPetrolCost - totalEvCost;
+            const totalCO2 = completed.reduce((s, t) => s + BillingService.calculateCO2Saved(t.distanceKm || 0), 0);
+
+            document.getElementById('totalSavings').textContent = formatINR(totalSavings);
+            document.getElementById('totalEnergy').innerHTML = `${totalEnergy.toFixed(1)} <span class="text-lg font-medium text-tertiary">kWh</span>`;
+            document.getElementById('avgEfficiency').textContent = totalEnergy > 0 ? `Average efficiency: ${(totalDist / totalEnergy).toFixed(1)} km/kWh` : 'No data yet';
+            document.getElementById('totalDistance').innerHTML = `${totalDist.toLocaleString()} <span class="text-lg font-medium text-tertiary">km</span>`;
+            document.getElementById('tripCount').textContent = `${completed.length} trips completed`;
+            document.getElementById('totalCO2').innerHTML = `${totalCO2.toFixed(0)} <span class="text-lg font-medium text-tertiary">kg</span>`;
+            document.getElementById('treesEquiv').textContent = `Equivalent to ${Math.round(totalCO2 / 22)} trees planted`;
+            document.getElementById('costPerKm').textContent = totalDist > 0 ? `₹${(totalEvCost / totalDist).toFixed(2)}` : '₹0';
+            document.getElementById('monthTrips').textContent = filtered.length;
+
+            // Chart (monthly bars)
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const now = new Date();
+            const chartData = [];
+            for (let i = 5; i >= 0; i--) {
+                const m = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const mTrips = completed.filter(t => {
+                    const d = new Date(t.createdAt);
+                    return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear();
+                });
+                const evCost = mTrips.reduce((s, t) => s + (t.estimatedCost || 0), 0);
+                const petrolCost = mTrips.reduce((s, t) => s + ((t.distanceKm || 0) / 15 * 105), 0);
+                chartData.push({ month: months[m.getMonth()], evCost, savings: petrolCost - evCost });
+            }
+
+            const maxVal = Math.max(...chartData.map(d => Math.max(d.evCost, d.savings)), 100);
+            document.getElementById('costChart').innerHTML = `
+                <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                    <div class="w-full border-t border-slate-100"></div><div class="w-full border-t border-slate-100"></div>
+                    <div class="w-full border-t border-slate-100"></div><div class="w-full border-t border-slate-100"></div>
+                </div>
+                ${chartData.map((d, i) => `
+                <div class="flex-1 flex flex-col justify-end items-center gap-1">
+                    <div class="w-full max-w-[40px] bg-secondary-container/40 rounded-t-lg bar-animate" style="height:${Math.max(5, (d.savings / maxVal) * 100)}%; animation-delay:${i * 100}ms"></div>
+                    <div class="w-full max-w-[40px] bg-primary rounded-t-lg bar-animate" style="height:${Math.max(5, (d.evCost / maxVal) * 100)}%; animation-delay:${i * 100 + 50}ms"></div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 mt-3">${d.month}</span>
+                </div>`).join('')}`;
+
+            // Top routes
+            const routeMap = {};
+            completed.forEach(t => {
+                const key = `${t.source} → ${t.destination}`;
+                if (!routeMap[key]) routeMap[key] = { count: 0, totalCost: 0, totalDist: 0 };
+                routeMap[key].count++;
+                routeMap[key].totalCost += (t.estimatedCost || 0);
+                routeMap[key].totalDist += (t.distanceKm || 0);
+            });
+            const topRoutes = Object.entries(routeMap).sort((a, b) => b[1].count - a[1].count).slice(0, 3);
+            document.getElementById('topRoutes').innerHTML = topRoutes.length > 0 ? topRoutes.map(([route, data]) => `
+                <div class="bg-surface-container-lowest p-4 rounded-2xl flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center">
+                            <span class="material-symbols-outlined text-primary">route</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-on-surface text-sm">${route}</h4>
+                            <p class="text-xs text-tertiary">${data.count} trips • ${data.totalDist.toFixed(0)} km</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold">${formatINR(data.totalCost)}</p>
+                        <p class="text-[10px] font-bold text-secondary uppercase">${(data.totalCost / data.count).toFixed(0)}/trip</p>
+                    </div>
+                </div>`).join('') : '<p class="text-sm text-slate-400 text-center py-8">No routes yet. Plan your first trip!</p>';
+        }
+
+        setTimeout(() => loadAnalytics(30), 300);
+    </script>
+</body>
+</html>

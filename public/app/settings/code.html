@@ -1,0 +1,509 @@
+﻿<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>VoltRoute — Settings & Preferences</title>
+    <meta name="description" content="Configure your EV profile, manage vehicles, and set your VoltRoute preferences." />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = { darkMode:"class", theme:{ extend:{
+            colors:{"on-background":"#191b23","background":"#faf8ff","on-secondary-container":"#00714d","outline":"#737686","on-surface-variant":"#434655","surface-container":"#ededf9","surface-container-highest":"#e1e2ed","secondary-fixed":"#6ffbbe","primary-fixed":"#dbe1ff","error-container":"#ffdad6","on-primary":"#ffffff","error":"#ba1a1a","outline-variant":"#c3c6d7","on-surface":"#191b23","surface":"#faf8ff","secondary":"#006c49","surface-container-high":"#e7e7f3","secondary-container":"#6cf8bb","tertiary":"#4d556b","surface-container-low":"#f3f3fe","inverse-primary":"#b4c5ff","primary-container":"#2563eb","primary":"#004ac6","surface-variant":"#e1e2ed","on-primary-container":"#eeefff","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","inverse-surface":"#2e3039"},
+            borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},
+            fontFamily:{headline:["Manrope"],body:["Inter"],label:["Inter"]}
+        }}}
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+        .toggle-on { background-color: #006c49; }
+        .toggle-off { background-color: #c3c6d7; }
+        .vehicle-card { transition: all 0.3s ease; }
+        .vehicle-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    </style>
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-fixed antialiased">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl flex justify-between items-center px-6 h-16 shadow-sm lg:shadow-none">
+        <div class="flex items-center gap-4">
+            <a href="/app/main_dashboard/code.html" class="text-2xl font-bold tracking-tighter text-blue-700">VoltRoute</a>
+        </div>
+        <div class="hidden md:flex items-center gap-8">
+            <nav class="flex gap-6">
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/main_dashboard/code.html">Dashboard</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/analytics_dashboard/code.html">Analytics</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors" href="/app/trip_history/code.html">History</a>
+                <a class="text-blue-700 font-bold border-b-2 border-blue-600" href="#">Preferences</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex min-h-screen pt-16">
+        <!-- SideNav -->
+        <aside class="fixed left-0 top-0 h-full pt-20 z-40 w-64 hidden lg:flex flex-col bg-slate-50">
+            <div class="px-6 mb-8">
+                <h2 class="text-lg font-black tracking-widest uppercase text-slate-900">The Kinetic Horizon</h2>
+                <p class="text-xs text-slate-500 font-medium uppercase tracking-wider mt-1">Precision EV Navigation</p>
+            </div>
+            <nav class="flex flex-col gap-1">
+                <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 hover:translate-x-1 transition-transform duration-200" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="text-sm font-medium">Dashboard</span></a>
+                <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 hover:translate-x-1 transition-transform duration-200" href="/app/analytics_dashboard/code.html"><span class="material-symbols-outlined">insights</span><span class="text-sm font-medium">Analytics</span></a>
+                <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 hover:translate-x-1 transition-transform duration-200" href="/app/trip_history/code.html"><span class="material-symbols-outlined">history</span><span class="text-sm font-medium">History</span></a>
+                <a class="flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-700 rounded-xl mx-2 shadow-sm" href="#"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span><span class="text-sm font-bold">Preferences</span></a>
+                <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 hover:translate-x-1 transition-transform duration-200" href="/app/volt_path/code.html"><span class="material-symbols-outlined">ev_station</span><span class="text-sm font-medium">Stations</span></a>
+            </nav>
+            <div class="mt-auto p-4 mx-4 mb-8 bg-surface-container-low rounded-2xl">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">bolt</span>
+                    <span class="text-xs font-bold text-on-surface uppercase tracking-widest">Energy Sync</span>
+                </div>
+                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"><div class="bg-secondary h-full w-[84%]"></div></div>
+                <p class="text-[10px] text-slate-500 mt-2 font-medium uppercase">Last synced: 2m ago</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 lg:ml-64 p-4 md:p-8 lg:p-12">
+            <div class="max-w-5xl mx-auto">
+                <header class="mb-10">
+                    <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface">Settings & Preferences</h1>
+                    <p class="text-slate-500 mt-2 font-medium">Customize your VoltRoute experience for optimal EV journeys.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <!-- Left Column -->
+                    <section class="md:col-span-12 lg:col-span-7 space-y-8">
+                        <!-- Vehicle Management -->
+                        <div class="bg-surface-container-lowest rounded-3xl p-6 md:p-8 shadow-sm">
+                            <div class="flex items-center justify-between mb-8">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-primary-fixed rounded-2xl flex items-center justify-center text-primary">
+                                        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">electric_car</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">My Vehicles</h3>
+                                        <p class="text-sm text-slate-500">Manage your EV fleet profiles.</p>
+                                    </div>
+                                </div>
+                                <button id="btnAddVehicle" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all">
+                                    <span class="material-symbols-outlined text-sm">add</span> Add
+                                </button>
+                            </div>
+
+                            <!-- Add Vehicle Form (hidden by default) -->
+                            <div id="vehicleForm" class="hidden mb-6 p-5 bg-surface-container-low rounded-2xl space-y-4">
+                                <h4 class="font-bold text-sm">Add New Vehicle</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Preset</label>
+                                        <select id="vehiclePreset" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20"></select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Vehicle Name</label>
+                                        <input id="vName" type="text" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" placeholder="e.g. My Nexon" />
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Battery (kWh)</label>
+                                        <input id="vBattery" type="number" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" />
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Efficiency (km/kWh)</label>
+                                        <input id="vEfficiency" type="number" step="0.1" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" />
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Full Range (km)</label>
+                                        <input id="vRange" type="number" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20" />
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Connector</label>
+                                        <select id="vConnector" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium mt-1 focus:ring-2 focus:ring-primary/20">
+                                            <option>CCS2</option><option>Type2</option><option>CHAdeMO</option><option>Ather</option><option>Portable</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 justify-end">
+                                    <button id="btnCancelVehicle" class="px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 rounded-xl transition-colors">Cancel</button>
+                                    <button id="btnSaveVehicle" class="px-6 py-2 bg-primary text-white text-sm font-bold rounded-xl shadow-lg shadow-primary/20">Save Vehicle</button>
+                                </div>
+                            </div>
+
+                            <!-- Saved Vehicles List -->
+                            <div id="vehicleList" class="space-y-3">
+                                <p class="text-sm text-slate-400 text-center py-6">No vehicles added yet. Add your first EV!</p>
+                            </div>
+                        </div>
+
+                        <!-- Routing Preferences -->
+                        <div class="bg-surface-container-lowest rounded-3xl p-6 md:p-8 shadow-sm">
+                            <div class="flex items-center gap-4 mb-8">
+                                <div class="w-12 h-12 bg-secondary-container/30 rounded-2xl flex items-center justify-center text-secondary">
+                                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">route</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold">Routing Strategy</h3>
+                                    <p class="text-sm text-slate-500">How should VoltRoute plan your journey?</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4" id="routingButtons">
+                                <button class="routing-pref flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-primary bg-primary/5 text-primary transition-all" data-pref="fastest">
+                                    <span class="material-symbols-outlined text-3xl">bolt</span><span class="font-bold text-sm">Fastest Trip</span>
+                                </button>
+                                <button class="routing-pref flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-transparent bg-surface-container-low text-slate-600 hover:bg-surface-container-high transition-all" data-pref="cheapest">
+                                    <span class="material-symbols-outlined text-3xl">payments</span><span class="font-bold text-sm">Cheapest Trip</span>
+                                </button>
+                            </div>
+                            <div class="mt-8 space-y-4">
+                                <div class="flex items-center justify-between p-4 bg-surface-container-low rounded-xl">
+                                    <div class="flex items-center gap-3">
+                                        <span class="material-symbols-outlined text-slate-400">forest</span>
+                                        <span class="text-sm font-semibold">Prefer Eco-Friendly Routes</span>
+                                    </div>
+                                    <button id="toggleEco" class="w-10 h-5 toggle-on rounded-full relative transition-colors cursor-pointer" data-on="true">
+                                        <div class="toggle-dot absolute right-1 top-1 w-3 h-3 bg-white rounded-full transition-all"></div>
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between p-4 bg-surface-container-low rounded-xl">
+                                    <div class="flex items-center gap-3">
+                                        <span class="material-symbols-outlined text-slate-400">electric_meter</span>
+                                        <span class="text-sm font-semibold">Avoid Toll Roads</span>
+                                    </div>
+                                    <button id="toggleToll" class="w-10 h-5 toggle-off rounded-full relative transition-colors cursor-pointer" data-on="false">
+                                        <div class="toggle-dot absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-all"></div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preferred State -->
+                        <div class="bg-surface-container-lowest rounded-3xl p-6 md:p-8 shadow-sm">
+                            <div class="flex items-center gap-4 mb-6">
+                                <div class="w-12 h-12 bg-primary-fixed rounded-2xl flex items-center justify-center text-primary">
+                                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">location_city</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold">Preferred State</h3>
+                                    <p class="text-sm text-slate-500">Used for billing rate calculations.</p>
+                                </div>
+                            </div>
+                            <select id="prefState" class="w-full bg-surface-container-low border-none rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 text-on-surface font-medium"></select>
+                        </div>
+                    </section>
+
+                    <!-- Right Column -->
+                    <aside class="md:col-span-12 lg:col-span-5 space-y-8">
+                        <!-- Appearance -->
+                        <div class="bg-surface-container-lowest rounded-3xl p-6 md:p-8 shadow-sm">
+                            <h3 class="text-lg font-bold mb-6">Appearance</h3>
+                            <div class="space-y-6">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-500">dark_mode</span><span class="text-sm font-medium">Dark Mode</span></div>
+                                    <button id="toggleDark" class="w-12 h-6 toggle-off rounded-full p-1 transition-all cursor-pointer" data-on="false">
+                                        <div class="toggle-dot w-4 h-4 bg-white rounded-full shadow-sm transition-all"></div>
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-500">straighten</span><span class="text-sm font-medium">Unit System</span></div>
+                                    <div class="flex bg-surface-container rounded-lg p-1" id="unitToggle">
+                                        <button class="unit-btn px-3 py-1 bg-white shadow-sm rounded-md text-[10px] font-bold uppercase active" data-unit="metric">Metric</button>
+                                        <button class="unit-btn px-3 py-1 text-[10px] font-bold uppercase text-slate-400" data-unit="imperial">Imperial</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Account Settings -->
+                        <div class="bg-surface-container-lowest rounded-3xl p-6 md:p-8 shadow-sm">
+                            <h3 class="text-lg font-bold mb-6">Account Settings</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between group cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"><span class="material-symbols-outlined text-sm">person</span></div>
+                                        <span id="accountName" class="text-sm font-medium group-hover:text-primary transition-colors">User Profile</span>
+                                    </div>
+                                    <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+                                </div>
+                                <div class="flex items-center justify-between group cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"><span class="material-symbols-outlined text-sm">mail</span></div>
+                                        <span id="accountEmail" class="text-sm font-medium group-hover:text-primary transition-colors">—</span>
+                                    </div>
+                                    <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+                                </div>
+                                <div class="flex items-center justify-between group cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"><span class="material-symbols-outlined text-sm">lock</span></div>
+                                        <span class="text-sm font-medium group-hover:text-primary transition-colors">Security & Privacy</span>
+                                    </div>
+                                    <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+                                </div>
+                            </div>
+                            <div class="mt-10 pt-6 border-t border-slate-100 space-y-4">
+                                <button id="btnSaveAll" class="w-full flex items-center justify-center gap-2 py-4 bg-primary text-white rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+                                    Save All Changes
+                                </button>
+                                <button id="btnSignOut" class="w-full flex items-center justify-center gap-2 py-4 text-error font-bold hover:bg-error/5 rounded-2xl transition-all">
+                                    <span class="material-symbols-outlined">logout</span> Sign Out
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats -->
+                        <div class="bg-gradient-to-br from-primary to-primary-container rounded-3xl p-6 text-white shadow-xl">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">eco</span>
+                                <span class="text-xs font-bold uppercase tracking-widest opacity-80">Your Impact</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-white/60 text-xs font-bold uppercase">Trips Planned</p>
+                                    <p id="impactTrips" class="text-2xl font-extrabold">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-white/60 text-xs font-bold uppercase">CO₂ Saved</p>
+                                    <p id="impactCO2" class="text-2xl font-extrabold">— kg</p>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+
+            <!-- Professional Footer -->
+            <footer class="bg-white border-t border-slate-100 pt-16 pb-8 mt-24 px-6 md:px-0">
+                <div class="max-w-7xl mx-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 mb-16">
+                        <div class="col-span-1">
+                            <a href="#" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+                            <p class="mt-4 text-slate-500 text-sm leading-relaxed max-w-xs font-body">
+                                Accelerating the transition to sustainable mobility with precision EV intelligence and real-time navigation.
+                            </p>
+                            <div class="flex gap-4 mt-6">
+                                <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">public</span></a>
+                                <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">alternate_email</span></a>
+                                <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">share</span></a>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Platform</h4>
+                            <ul class="space-y-4 text-sm text-slate-500 font-medium font-body">
+                                <li><a href="/app/main_dashboard/code.html" class="hover:text-blue-600 transition-colors">Trip Planner</a></li>
+                                <li><a href="/app/volt_path/code.html" class="hover:text-blue-600 transition-colors">Station Explorer</a></li>
+                                <li><a href="/app/analytics_dashboard/code.html" class="hover:text-blue-600 transition-colors">Insights Dashboard</a></li>
+                                <li><a href="/app/trip_history/code.html" class="hover:text-blue-600 transition-colors">Journey History</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Status</h4>
+                            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <div class="w-2.5 h-2.5 bg-secondary rounded-full animate-pulse"></div>
+                                    <span class="text-xs font-bold text-secondary font-headline">Systems Optimal</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Active Journeys: 98,242</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-100 gap-4">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.1em]">© 2026 VoltRoute EV Platform. Built for the Kinetic Horizon.</p>
+                        <div class="flex gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                            <a href="#" class="hover:text-blue-600 transition-colors">Privacy</a>
+                            <a href="#" class="hover:text-blue-600 transition-colors">Terms</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Mobile Nav -->
+    <nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl h-20 flex items-center justify-around px-4 z-50 border-t border-slate-100">
+        <a class="flex flex-col items-center gap-1 text-slate-400" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="text-[10px] font-bold uppercase">Explore</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-400" href="/app/analytics_dashboard/code.html"><span class="material-symbols-outlined">insights</span><span class="text-[10px] font-bold uppercase">Stats</span></a>
+        <a class="flex flex-col items-center gap-1 text-primary" href="#"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span><span class="text-[10px] font-bold uppercase">Settings</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-400" href="/app/trip_history/code.html"><span class="material-symbols-outlined">history</span><span class="text-[10px] font-bold uppercase">History</span></a>
+    </nav>
+
+    <script type="module">
+        import { AuthService, VehicleService, TripService, BillingService, VEHICLE_PRESETS, STATE_RATES, showToast, formatINR, PAGES } from '/app/app-services.js';
+
+        let savedVehicles = [];
+        let prefs = JSON.parse(localStorage.getItem('vr_prefs') || '{}');
+        let demoUser = null;
+        try { demoUser = JSON.parse(localStorage.getItem('vr_demo_user')); } catch(e) {}
+
+        AuthService.init(async (user) => {
+            if (!user && !demoUser) { window.location.href = PAGES.auth; return; }
+            const profile = user ? AuthService.userProfile : demoUser;
+            if (profile) {
+                document.getElementById('accountName').textContent = profile.name || profile.displayName || 'User';
+                document.getElementById('accountEmail').textContent = profile.email || '—';
+            }
+            await loadVehicles();
+            loadImpact();
+        });
+
+        // ============ VEHICLE MANAGEMENT ============
+        const vehiclePresetSelect = document.getElementById('vehiclePreset');
+        vehiclePresetSelect.innerHTML = VEHICLE_PRESETS.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
+        vehiclePresetSelect.addEventListener('change', () => {
+            const v = VEHICLE_PRESETS[vehiclePresetSelect.value];
+            document.getElementById('vName').value = v.name;
+            document.getElementById('vBattery').value = v.batteryCapacity;
+            document.getElementById('vEfficiency').value = v.efficiencyKmPerKwh;
+            document.getElementById('vRange').value = v.fullRangeKm;
+            document.getElementById('vConnector').value = v.connectorType;
+        });
+        // Pre-fill first preset
+        const firstPreset = VEHICLE_PRESETS[0];
+        document.getElementById('vName').value = firstPreset.name;
+        document.getElementById('vBattery').value = firstPreset.batteryCapacity;
+        document.getElementById('vEfficiency').value = firstPreset.efficiencyKmPerKwh;
+        document.getElementById('vRange').value = firstPreset.fullRangeKm;
+
+        document.getElementById('btnAddVehicle').addEventListener('click', () => {
+            document.getElementById('vehicleForm').classList.toggle('hidden');
+        });
+        document.getElementById('btnCancelVehicle').addEventListener('click', () => {
+            document.getElementById('vehicleForm').classList.add('hidden');
+        });
+
+        document.getElementById('btnSaveVehicle').addEventListener('click', async () => {
+            const data = {
+                vehicleName: document.getElementById('vName').value || 'My EV',
+                vehicleType: VEHICLE_PRESETS[vehiclePresetSelect.value]?.type || 'EV',
+                batteryCapacity: parseFloat(document.getElementById('vBattery').value) || 40,
+                efficiencyKmPerKwh: parseFloat(document.getElementById('vEfficiency').value) || 8,
+                fullRangeKm: parseFloat(document.getElementById('vRange').value) || 300,
+                connectorType: document.getElementById('vConnector').value || 'CCS2',
+            };
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            const vehicle = await VehicleService.addVehicle(userId, data);
+            savedVehicles.push(vehicle);
+            renderVehicles();
+            document.getElementById('vehicleForm').classList.add('hidden');
+            showToast(`${data.vehicleName} added!`, 'success');
+        });
+
+        async function loadVehicles() {
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            savedVehicles = await VehicleService.getVehicles(userId);
+            renderVehicles();
+        }
+
+        function renderVehicles() {
+            const list = document.getElementById('vehicleList');
+            if (savedVehicles.length === 0) {
+                list.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">No vehicles added yet. Add your first EV!</p>';
+                return;
+            }
+            list.innerHTML = savedVehicles.map(v => `
+                <div class="vehicle-card bg-surface-container-low rounded-2xl p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center">
+                            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">electric_car</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm">${v.vehicleName}</h4>
+                            <p class="text-xs text-slate-500">${v.batteryCapacity} kWh • ${v.fullRangeKm} km range • ${v.connectorType}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeVehicle('${v.id}')" class="p-2 hover:bg-error/10 rounded-lg text-slate-400 hover:text-error transition-colors">
+                        <span class="material-symbols-outlined text-sm">delete</span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.removeVehicle = async (id) => {
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            await VehicleService.deleteVehicle(userId, id);
+            savedVehicles = savedVehicles.filter(v => v.id !== id);
+            renderVehicles();
+            showToast('Vehicle removed', 'info');
+        };
+
+        // ============ STATE SELECTOR ============
+        const prefState = document.getElementById('prefState');
+        prefState.innerHTML = Object.keys(STATE_RATES).map(s => `<option value="${s}" ${s === (prefs.state || 'Kerala') ? 'selected' : ''}>${s} (₹${STATE_RATES[s].homeRate} home / ₹${STATE_RATES[s].publicRate} public)</option>`).join('');
+
+        // ============ TOGGLE SWITCHES ============
+        function setupToggle(id) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('click', () => {
+                const isOn = btn.dataset.on === 'true';
+                btn.dataset.on = isOn ? 'false' : 'true';
+                btn.className = btn.className.replace(isOn ? 'toggle-on' : 'toggle-off', isOn ? 'toggle-off' : 'toggle-on');
+                const dot = btn.querySelector('.toggle-dot');
+                if (isOn) { dot.style.left = '4px'; dot.style.right = 'auto'; }
+                else { dot.style.right = '4px'; dot.style.left = 'auto'; }
+            });
+        }
+        setupToggle('toggleEco');
+        setupToggle('toggleToll');
+        setupToggle('toggleDark');
+
+        // Dark mode
+        document.getElementById('toggleDark').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Routing preference
+        document.querySelectorAll('.routing-pref').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.routing-pref').forEach(b => {
+                    b.className = 'routing-pref flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-transparent bg-surface-container-low text-slate-600 hover:bg-surface-container-high transition-all';
+                });
+                btn.className = 'routing-pref flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-primary bg-primary/5 text-primary transition-all';
+            });
+        });
+
+        // Unit toggle
+        document.querySelectorAll('.unit-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.unit-btn').forEach(b => b.className = 'unit-btn px-3 py-1 text-[10px] font-bold uppercase text-slate-400');
+                btn.className = 'unit-btn px-3 py-1 bg-white shadow-sm rounded-md text-[10px] font-bold uppercase active';
+            });
+        });
+
+        // ============ SAVE ALL ============
+        document.getElementById('btnSaveAll').addEventListener('click', () => {
+            const pref = {
+                state: prefState.value,
+                eco: document.getElementById('toggleEco').dataset.on === 'true',
+                toll: document.getElementById('toggleToll').dataset.on === 'true',
+                dark: document.getElementById('toggleDark').dataset.on === 'true',
+                routing: document.querySelector('.routing-pref.border-primary')?.dataset.pref || 'fastest'
+            };
+            localStorage.setItem('vr_prefs', JSON.stringify(pref));
+            showToast('Preferences saved successfully!', 'success');
+        });
+
+        // ============ SIGN OUT ============
+        document.getElementById('btnSignOut').addEventListener('click', async () => {
+            try { await AuthService.logout(); } catch(e) {}
+            localStorage.removeItem('vr_demo_user');
+            localStorage.removeItem('vr_prefs');
+            window.location.href = PAGES.auth;
+        });
+
+        // ============ IMPACT STATS ============
+        async function loadImpact() {
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            let trips = [];
+            try { trips = await TripService.getTrips(userId); } catch(e) {}
+            trips = [...trips, ...TripService.getDemoTrips()];
+            document.getElementById('impactTrips').textContent = trips.length;
+            const co2 = trips.reduce((s, t) => s + BillingService.calculateCO2Saved(t.distanceKm || 0), 0);
+            document.getElementById('impactCO2').textContent = co2.toFixed(0) + ' kg';
+        }
+    </script>
+</body>
+</html>

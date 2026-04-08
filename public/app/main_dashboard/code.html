@@ -1,0 +1,1189 @@
+﻿<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>VoltRoute | Smart EV Trip Planner — Dashboard</title>
+    <meta name="description" content="Plan smarter EV journeys. Calculate battery usage, find charging stations, and generate trip bills." />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-background": "#191b23", "background": "#faf8ff",
+                        "on-secondary-container": "#00714d", "on-error": "#ffffff",
+                        "on-error-container": "#93000a", "outline": "#737686",
+                        "on-surface-variant": "#434655", "surface-container": "#ededf9",
+                        "surface-container-highest": "#e1e2ed", "secondary-fixed": "#6ffbbe",
+                        "primary-fixed": "#dbe1ff", "error-container": "#ffdad6",
+                        "on-primary": "#ffffff", "error": "#ba1a1a",
+                        "outline-variant": "#c3c6d7", "on-surface": "#191b23",
+                        "surface": "#faf8ff", "secondary": "#006c49",
+                        "surface-container-high": "#e7e7f3", "secondary-container": "#6cf8bb",
+                        "tertiary": "#4d556b", "surface-container-low": "#f3f3fe",
+                        "inverse-on-surface": "#f0f0fb", "inverse-primary": "#b4c5ff",
+                        "primary-container": "#2563eb", "primary": "#004ac6",
+                        "surface-tint": "#0053db", "surface-variant": "#e1e2ed",
+                        "on-primary-container": "#eeefff", "on-secondary": "#ffffff",
+                        "surface-container-lowest": "#ffffff", "inverse-surface": "#2e3039"
+                    },
+                    borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+                    fontFamily: { headline: ["Manrope"], body: ["Inter"], label: ["Inter"] }
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .glass-panel { background: rgba(250, 248, 255, 0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+        .orb-gradient { background: linear-gradient(135deg, #004ac6 0%, #006c49 100%); }
+        .primary-gradient { background: linear-gradient(135deg, #004ac6 0%, #2563eb 100%); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .slide-in { animation: slideIn 0.5s ease forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        .fade-in { animation: fadeIn 0.4s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .pulse-ring { animation: pulseRing 2s ease infinite; }
+        @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(0, 108, 73, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(0, 108, 73, 0); } }
+        .orb-listening { animation: orbPulse 1s ease infinite; }
+        @keyframes orbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        #mapContainer { z-index: 1; }
+        .leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; border: none !important; box-shadow: 0 4px 16px rgba(0,0,0,0.1) !important; }
+        .leaflet-control-zoom a { background: rgba(255,255,255,0.85) !important; backdrop-filter: blur(10px); color: #191b23 !important; border: none !important; }
+        .station-popup { font-family: 'Inter', sans-serif; }
+        .station-popup h4 { font-family: 'Manrope', sans-serif; font-weight: 800; }
+        .reachable-badge { background: linear-gradient(135deg, #006c49, #4edea3); }
+        .not-reachable-badge { background: linear-gradient(135deg, #ba1a1a, #ff6b6b); }
+        .gps-arrow { transition: transform 0.3s ease-out; filter: drop-shadow(0 2px 6px rgba(0,74,198,0.4)); }
+        
+        /* Autocomplete Styles */
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 1000;
+            margin-top: 4px;
+            border: 1px solid #e2e8f0;
+        }
+        .autocomplete-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+        .autocomplete-item:hover,
+        .autocomplete-item.active {
+            background: #f0f7ff;
+        }
+        .autocomplete-item-main {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 2px;
+        }
+        .autocomplete-item-secondary {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .autocomplete-loading {
+            padding: 16px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+        .autocomplete-item .material-symbols-outlined {
+            font-size: 18px;
+            vertical-align: middle;
+            margin-right: 8px;
+            color: #004ac6;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body selection:bg-primary-fixed overflow-hidden">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl flex justify-between items-center px-6 h-16">
+        <div class="flex items-center gap-8">
+            <a href="/app/main_dashboard/code.html" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+            <nav class="hidden md:flex gap-6">
+                <a class="text-blue-700 font-bold border-b-2 border-blue-600 transition-all font-headline" href="/app/main_dashboard/code.html">Dashboard</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-headline" href="/app/analytics_dashboard/code.html">Analytics</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-headline" href="/app/trip_history/code.html">History</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-headline" href="/app/settings/code.html">Preferences</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <button class="p-2 text-slate-500 hover:text-blue-600 transition-all scale-95 active:opacity-80">
+                <span class="material-symbols-outlined">notifications</span>
+            </button>
+            <button class="p-2 text-slate-500 hover:text-blue-600 transition-all scale-95 active:opacity-80">
+                <span class="material-symbols-outlined">bolt</span>
+            </button>
+            <div id="userAvatar" class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center overflow-hidden cursor-pointer" title="Profile">
+                <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-16 h-screen flex">
+        <!-- SideNav -->
+        <aside class="fixed left-0 top-0 h-full pt-20 z-40 w-64 hidden lg:flex flex-col bg-slate-50">
+            <div class="px-6 mb-8">
+                <h2 class="text-lg font-black tracking-widest uppercase text-slate-900 font-label">The Kinetic Horizon</h2>
+                <p class="text-xs text-slate-500 font-label">Precision EV Navigation</p>
+            </div>
+            <div class="flex flex-col gap-1">
+                <a href="/app/main_dashboard/code.html" class="bg-blue-50 text-blue-700 rounded-xl mx-2 shadow-sm p-3 flex items-center gap-3">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+                    <span class="font-medium text-sm">Dashboard</span>
+                </a>
+                <a href="/app/analytics_dashboard/code.html" class="text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 p-3 flex items-center gap-3 hover:translate-x-1 transition-transform duration-200">
+                    <span class="material-symbols-outlined">insights</span>
+                    <span class="font-medium text-sm">Analytics</span>
+                </a>
+                <a href="/app/trip_history/code.html" class="text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 p-3 flex items-center gap-3 hover:translate-x-1 transition-transform duration-200">
+                    <span class="material-symbols-outlined">history</span>
+                    <span class="font-medium text-sm">History</span>
+                </a>
+                <a href="/app/settings/code.html" class="text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 p-3 flex items-center gap-3 hover:translate-x-1 transition-transform duration-200">
+                    <span class="material-symbols-outlined">settings</span>
+                    <span class="font-medium text-sm">Preferences</span>
+                </a>
+                <a href="/app/volt_path/code.html" class="text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 p-3 flex items-center gap-3 hover:translate-x-1 transition-transform duration-200">
+                    <span class="material-symbols-outlined">ev_station</span>
+                    <span class="font-medium text-sm">Stations & Billing</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="lg:pl-64 flex w-full">
+            <!-- Left Planning Panel -->
+            <section class="w-full sm:w-[420px] h-full bg-surface-container-low overflow-y-auto hide-scrollbar p-6 flex flex-col gap-5 z-10 shadow-xl shadow-slate-900/5 slide-in">
+                <div class="flex flex-col gap-1">
+                    <h1 class="text-2xl font-extrabold font-headline tracking-tight text-on-surface">Plan Your Trip</h1>
+                    <p class="text-sm text-tertiary font-body">Define your journey and energy parameters.</p>
+                </div>
+
+                <!-- Source/Destination -->
+                <div class="space-y-3">
+                    <div class="relative" id="sourceContainer">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1 ml-4">Source</label>
+                        <div class="flex items-center gap-2 bg-surface-container-lowest rounded-xl p-3 shadow-sm">
+                            <span class="material-symbols-outlined text-primary">location_on</span>
+                            <input id="inputSource" class="w-full bg-transparent border-none focus:ring-0 p-0 text-sm font-medium placeholder:text-slate-400" placeholder="Enter starting point" type="text" autocomplete="off"/>
+                            <button id="voiceSource" class="p-1 text-slate-400 hover:text-primary transition-colors" title="Voice input">
+                                <span class="material-symbols-outlined text-lg">mic</span>
+                            </button>
+                        </div>
+                        <div id="sourceAutocomplete" class="autocomplete-dropdown hidden"></div>
+                    </div>
+                    <div class="flex justify-center">
+                        <button id="swapLocations" class="p-1 rounded-full bg-surface-container hover:bg-primary/10 text-slate-400 hover:text-primary transition-all">
+                            <span class="material-symbols-outlined text-lg">swap_vert</span>
+                        </button>
+                    </div>
+                    <div class="relative" id="destContainer">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1 ml-4">Destination</label>
+                        <div class="flex items-center gap-2 bg-surface-container-lowest rounded-xl p-3 shadow-sm">
+                            <span class="material-symbols-outlined text-secondary">flag</span>
+                            <input id="inputDest" class="w-full bg-transparent border-none focus:ring-0 p-0 text-sm font-medium placeholder:text-slate-400" placeholder="Where to?" type="text" autocomplete="off"/>
+                            <button id="voiceDest" class="p-1 text-slate-400 hover:text-primary transition-colors" title="Voice input">
+                                <span class="material-symbols-outlined text-lg">mic</span>
+                            </button>
+                        </div>
+                        <div id="destAutocomplete" class="autocomplete-dropdown hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Vehicle Selector -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Vehicle</label>
+                    <select id="vehicleSelect" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium shadow-sm focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    </select>
+                </div>
+
+                <!-- Battery & Charge Inputs (Bento Grid) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Battery</label>
+                        <div class="flex items-baseline gap-1">
+                            <input id="inputBattery" class="w-full bg-transparent border-none focus:ring-0 p-0 text-xl font-bold font-headline text-blue-700" type="number" value="40" min="1" max="200"/>
+                            <span class="text-xs font-bold text-slate-400">kWh</span>
+                        </div>
+                    </div>
+                    <div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Charge</label>
+                        <div class="flex items-baseline gap-1">
+                            <input id="inputCharge" class="w-full bg-transparent border-none focus:ring-0 p-0 text-xl font-bold font-headline text-secondary" type="number" value="85" min="0" max="100"/>
+                            <span class="text-xs font-bold text-slate-400">%</span>
+                        </div>
+                    </div>
+                    <div class="col-span-2 bg-surface-container-lowest p-4 rounded-xl shadow-sm">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Efficiency</label>
+                        <div class="flex items-center gap-4">
+                            <input id="inputEfficiency" class="w-full accent-blue-600 h-1 bg-slate-200 rounded-full appearance-none cursor-pointer" max="40" min="2" step="0.5" type="range" value="8"/>
+                            <span id="efficiencyVal" class="text-sm font-bold text-blue-700 whitespace-nowrap">8.0 km/kWh</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- State Selector -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Charging State (for billing)</label>
+                    <select id="stateSelect" class="w-full bg-surface-container-lowest border-none rounded-xl px-4 py-3 text-sm font-medium shadow-sm focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    </select>
+                </div>
+
+                <!-- Route Preferences -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500">Route Preferences</h3>
+                    <div class="flex flex-wrap gap-2" id="routePrefs">
+                        <button class="route-pref active px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100" data-pref="fastest">Fastest</button>
+                        <button class="route-pref px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all" data-pref="ev_friendly">EV-Friendly</button>
+                        <button class="route-pref px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all" data-pref="cheapest">Cheapest</button>
+                    </div>
+                </div>
+
+                <!-- Plan Trip Button -->
+                <button id="btnPlanTrip" class="primary-gradient w-full py-4 rounded-xl text-white font-bold font-headline shadow-lg shadow-blue-500/20 active:scale-95 transition-transform">
+                    ⚡ Plan Trip
+                </button>
+
+                <!-- Results Section -->
+                <div id="resultsSection" class="hidden mt-auto pt-4 border-t border-slate-200/50 space-y-4 fade-in">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white p-4 rounded-xl flex flex-col gap-1">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase">Distance</span>
+                            <span id="resDistance" class="text-lg font-extrabold font-headline">— <span class="text-xs font-normal">km</span></span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl flex flex-col gap-1">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase">Est. Time</span>
+                            <span id="resTime" class="text-lg font-extrabold font-headline">—</span>
+                        </div>
+                        <div class="bg-secondary-container/20 p-4 rounded-xl flex flex-col gap-1">
+                            <span class="text-[10px] font-bold text-on-secondary-container uppercase">Energy Use</span>
+                            <span id="resEnergy" class="text-lg font-extrabold font-headline text-secondary">— <span class="text-xs font-normal">kWh</span></span>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-xl flex flex-col gap-1">
+                            <span class="text-[10px] font-bold text-blue-400 uppercase">CO₂ Saved</span>
+                            <span id="resCO2" class="text-lg font-extrabold font-headline text-blue-700">— <span class="text-xs font-normal">kg</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Reachability Badge -->
+                    <div id="reachBadge" class="flex items-center gap-3 p-4 rounded-xl text-white font-bold text-sm">
+                        <span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;" id="reachIcon">check_circle</span>
+                        <span id="reachText">Destination reachable</span>
+                    </div>
+
+                    <!-- Cost Breakdown -->
+                    <div class="bg-surface-container p-4 rounded-xl space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Charging Cost</span>
+                            <span id="resChargingCost" class="text-sm font-bold">—</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Service Fee</span>
+                            <span class="text-sm font-bold">₹10.00</span>
+                        </div>
+                        <div class="border-t border-slate-200 pt-3 flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Total Estimated Cost</span>
+                            <span id="resTotalCost" class="text-xl font-black font-headline text-primary">—</span>
+                        </div>
+                    </div>
+
+                    <!-- EV vs Fuel Comparison -->
+                    <div class="bg-white p-4 rounded-xl space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">EV vs Fuel Savings</h4>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="text-xs font-medium">EV Cost</span></div>
+                            <span id="cmpEV" class="text-sm font-bold text-secondary">—</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-orange-400"></span><span class="text-xs font-medium">Petrol Cost</span></div>
+                            <span id="cmpPetrol" class="text-sm font-bold text-orange-500">—</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-400"></span><span class="text-xs font-medium">Diesel Cost</span></div>
+                            <span id="cmpDiesel" class="text-sm font-bold text-slate-500">—</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-slate-100 flex justify-between items-center">
+                            <span class="text-xs font-bold text-secondary">You save vs petrol</span>
+                            <span id="cmpSaving" class="text-sm font-extrabold text-secondary">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Save Trip Button -->
+                    <button id="btnSaveTrip" class="w-full py-3 rounded-xl bg-secondary text-white font-bold shadow-lg shadow-secondary/20 active:scale-95 transition-transform flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-lg">save</span> Save Trip & Generate Bill
+                    </button>
+
+                    <!-- Start Trip Button -->
+                    <button id="btnStartTrip" class="w-full py-4 rounded-xl primary-gradient text-white font-bold font-headline shadow-lg shadow-blue-500/30 active:scale-95 transition-transform flex items-center justify-center gap-2 hidden">
+                        <span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">navigation</span> Start Navigation
+                    </button>
+                </div>
+
+                <!-- Simple Footer -->
+                <div class="mt-8 pt-8 border-t border-slate-100 flex flex-col gap-4 pb-20 md:pb-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-lg font-bold tracking-tight text-blue-700 font-headline">VoltRoute</span>
+                        <div class="flex items-center gap-2">
+                            <div class="w-1.5 h-1.5 bg-secondary rounded-full animate-pulse"></div>
+                            <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Live Status: Optimal</span>
+                        </div>
+                    </div>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest leading-loose">
+                        © 2026 Powered by Kinetic Horizon.<br>
+                        High-Precision EV Intelligence.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Map View Area -->
+            <section class="flex-1 relative bg-surface hidden sm:block">
+                <div id="mapContainer" class="absolute inset-0 z-0"></div>
+                <!-- System Status -->
+                <div class="absolute top-6 right-6 z-10">
+                    <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-3 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                        <span id="stationCount" class="text-xs font-bold font-label uppercase tracking-wider text-on-surface">Loading stations...</span>
+                    </div>
+                </div>
+                <!-- Voice Assistant Orb -->
+                <div class="absolute bottom-10 right-10 z-20 flex flex-col items-end gap-4">
+                    <div id="voicePrompt" class="glass-panel px-6 py-4 rounded-2xl shadow-xl max-w-xs border border-white/20 hidden md:block">
+                        <p id="voiceText" class="text-sm font-medium text-on-surface leading-relaxed">
+                            "Plan trip from Kochi to Trivandrum"
+                        </p>
+                    </div>
+                    <button id="orbMic" class="orb-gradient w-16 h-16 rounded-full flex items-center justify-center shadow-2xl text-white group active:scale-90 transition-all">
+                        <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">mic</span>
+                    </button>
+                </div>
+                <!-- Charging Stop Card -->
+                <div id="stopCard" class="absolute bottom-10 left-10 z-10 glass-panel p-6 rounded-3xl shadow-xl max-w-sm border border-white/20 hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-secondary">ev_station</span>
+                            <span class="text-xs font-bold uppercase tracking-widest text-slate-500">Nearest Station</span>
+                        </div>
+                        <span id="stopCharge" class="text-xs font-bold text-secondary">—</span>
+                    </div>
+                    <h4 id="stopName" class="text-lg font-bold font-headline mb-1">—</h4>
+                    <p id="stopInfo" class="text-xs text-tertiary mb-4">—</p>
+                    <div class="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="stopBar" class="h-full bg-secondary" style="width: 0%"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="lg:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl h-16 flex items-center justify-around px-4 z-50 border-t border-slate-100">
+        <a class="flex flex-col items-center gap-1 text-blue-700 font-bold" href="/app/main_dashboard/code.html">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+            <span class="text-[10px] font-label">Dashboard</span>
+        </a>
+        <a class="flex flex-col items-center gap-1 text-slate-500 font-medium" href="/app/analytics_dashboard/code.html">
+            <span class="material-symbols-outlined">insights</span>
+            <span class="text-[10px] font-label">Analytics</span>
+        </a>
+        <a class="flex flex-col items-center gap-1 text-slate-500 font-medium" href="/app/trip_history/code.html">
+            <span class="material-symbols-outlined">history</span>
+            <span class="text-[10px] font-label">History</span>
+        </a>
+        <a class="flex flex-col items-center gap-1 text-slate-500 font-medium" href="/app/settings/code.html">
+            <span class="material-symbols-outlined">settings</span>
+            <span class="text-[10px] font-label">Settings</span>
+        </a>
+    </nav>
+
+    <script type="module">
+        import {
+            AuthService, VehicleService, TripService, BillingService, StationService, VoiceService,
+            VEHICLE_PRESETS, STATE_RATES, CHARGING_STATIONS, METRO_CITIES,
+            showToast, formatINR, PAGES
+        } from '/app/app-services.js';
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let selectedVehicle = VEHICLE_PRESETS[0];
+        let selectedState = 'Kerala';
+        let selectedRoutePref = 'fastest';
+        let map, routeLayer, stationMarkers = [];
+        let lastTripData = null;
+        let demoUser = null;
+        let gpsArrowMarker = null;
+        let gpsWatchId = null;
+        let isNavigating = false;
+        let routeCoordinates = [];
+
+        // ============================================================
+        // AUTH GUARD
+        // ============================================================
+        try {
+            demoUser = JSON.parse(localStorage.getItem('vr_demo_user'));
+        } catch(e) {}
+
+        AuthService.init((user) => {
+            if (!user && !demoUser) {
+                window.location.href = PAGES.auth;
+            }
+        });
+
+        // ============================================================
+        // LEAFLET MAP INIT
+        // ============================================================
+        function initMap() {
+            map = L.map('mapContainer', {
+                center: [10.0, 76.3], // Kochi
+                zoom: 7,
+                zoomControl: true
+            });
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+
+            // Load charging station markers
+            loadStationMarkers();
+        }
+
+        function loadStationMarkers() {
+            stationMarkers.forEach(m => map.removeLayer(m));
+            stationMarkers = [];
+
+            const stations = StationService.getAllStations();
+            document.getElementById('stationCount').textContent = `${stations.length} EV Charging Stations Active`;
+
+            stations.forEach(station => {
+                const iconColor = station.stationType === 'Fast Charger' ? '#004ac6' :
+                                  station.stationType === 'Battery Swap' ? '#006c49' : '#4d556b';
+                const icon = L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div style="background:${iconColor}; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.2); border:2px solid white;">
+                        <span style="color:white; font-size:14px;" class="material-symbols-outlined">${station.isBatterySwapAvailable ? 'battery_charging_full' : 'ev_station'}</span>
+                    </div>`,
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+
+                const marker = L.marker([station.lat, station.lng], { icon }).addTo(map);
+                marker.bindPopup(`
+                    <div class="station-popup" style="min-width:200px;">
+                        <h4 style="margin:0 0 4px; font-size:14px;">${station.name}</h4>
+                        <p style="margin:0 0 4px; color:#4d556b; font-size:11px;">${station.city}, ${station.state}</p>
+                        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;">
+                            <span style="background:#dbe1ff; color:#004ac6; padding:2px 8px; border-radius:8px; font-size:10px; font-weight:700;">${station.stationType}</span>
+                            ${station.isBatterySwapAvailable ? '<span style="background:#6cf8bb; color:#00714d; padding:2px 8px; border-radius:8px; font-size:10px; font-weight:700;">Swap Available</span>' : ''}
+                        </div>
+                        <p style="margin:0; font-size:11px;"><b>Connectors:</b> ${station.connectorTypes.join(', ')}</p>
+                        ${station.pricePerUnit > 0 ? `<p style="margin:4px 0 0; font-size:11px;"><b>Rate:</b> ₹${station.pricePerUnit}/kWh</p>` : '<p style="margin:4px 0 0; font-size:11px; color:#006c49;"><b>Free charging</b></p>'}
+                    </div>
+                `);
+                stationMarkers.push(marker);
+            });
+        }
+
+        // ============================================================
+        // POPULATE VEHICLE SELECT
+        // ============================================================
+        function populateVehicles() {
+            const sel = document.getElementById('vehicleSelect');
+            sel.innerHTML = VEHICLE_PRESETS.map((v, i) =>
+                `<option value="${i}">${v.name} (${v.batteryCapacity} kWh, ${v.fullRangeKm} km range)</option>`
+            ).join('');
+            sel.addEventListener('change', () => {
+                selectedVehicle = VEHICLE_PRESETS[sel.value];
+                document.getElementById('inputBattery').value = selectedVehicle.batteryCapacity;
+                document.getElementById('inputEfficiency').value = selectedVehicle.efficiencyKmPerKwh;
+                document.getElementById('efficiencyVal').textContent = selectedVehicle.efficiencyKmPerKwh + ' km/kWh';
+            });
+        }
+
+        // ============================================================
+        // POPULATE STATE SELECT
+        // ============================================================
+        function populateStates() {
+            const sel = document.getElementById('stateSelect');
+            sel.innerHTML = Object.keys(STATE_RATES).map(s =>
+                `<option value="${s}" ${s === selectedState ? 'selected' : ''}>${s} (Home: ₹${STATE_RATES[s].homeRate} | Public: ₹${STATE_RATES[s].publicRate})</option>`
+            ).join('');
+            sel.addEventListener('change', () => { selectedState = sel.value; });
+        }
+
+        // ============================================================
+        // ROUTE PREFERENCE BUTTONS
+        // ============================================================
+        document.querySelectorAll('.route-pref').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.route-pref').forEach(b => {
+                    b.className = 'route-pref px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-500 border border-slate-100 hover:border-blue-200 transition-all';
+                });
+                btn.className = 'route-pref active px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100';
+                selectedRoutePref = btn.dataset.pref;
+            });
+        });
+
+        // ============================================================
+        // EFFICIENCY SLIDER
+        // ============================================================
+        const effSlider = document.getElementById('inputEfficiency');
+        effSlider.addEventListener('input', () => {
+            document.getElementById('efficiencyVal').textContent = parseFloat(effSlider.value).toFixed(1) + ' km/kWh';
+        });
+
+        // ============================================================
+        // SWAP LOCATIONS
+        // ============================================================
+        document.getElementById('swapLocations').addEventListener('click', () => {
+            const src = document.getElementById('inputSource');
+            const dst = document.getElementById('inputDest');
+            const temp = src.value;
+            src.value = dst.value;
+            dst.value = temp;
+        });
+
+        // ============================================================
+        // GEOCODE (using Nominatim - free)
+        // ============================================================
+        async function geocode(place) {
+            try {
+                const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place + ', India')}&format=json&limit=1`);
+                const data = await resp.json();
+                if (data.length > 0) {
+                    return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), name: data[0].display_name };
+                }
+            } catch (e) {
+                console.warn('Geocode failed:', e);
+            }
+            return null;
+        }
+
+        // ============================================================
+        // ROUTING (using OSRM - free)
+        // ============================================================
+        async function getRoute(srcCoords, dstCoords) {
+            try {
+                const url = `https://router.project-osrm.org/route/v1/driving/${srcCoords.lng},${srcCoords.lat};${dstCoords.lng},${dstCoords.lat}?overview=full&geometries=geojson`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+                if (data.routes && data.routes.length > 0) {
+                    return {
+                        distanceKm: parseFloat((data.routes[0].distance / 1000).toFixed(1)),
+                        durationMin: Math.round(data.routes[0].duration / 60),
+                        geometry: data.routes[0].geometry
+                    };
+                }
+            } catch (e) {
+                console.warn('Routing failed:', e);
+            }
+            return null;
+        }
+
+        // ============================================================
+        // PLAN TRIP
+        // ============================================================
+        document.getElementById('btnPlanTrip').addEventListener('click', async () => {
+            const source = document.getElementById('inputSource').value.trim();
+            const dest = document.getElementById('inputDest').value.trim();
+
+            if (!source || !dest) {
+                showToast('Please enter both source and destination', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btnPlanTrip');
+            btn.innerHTML = '<span class="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> Planning...';
+            btn.disabled = true;
+
+            try {
+                // Check if we have coordinates from autocomplete
+                const sourceInput = document.getElementById('inputSource');
+                const destInput = document.getElementById('inputDest');
+                
+                let srcGeo, dstGeo;
+
+                // Use autocomplete coordinates if available, otherwise geocode
+                if (sourceInput.dataset.lat && sourceInput.dataset.lon) {
+                    srcGeo = {
+                        lat: parseFloat(sourceInput.dataset.lat),
+                        lng: parseFloat(sourceInput.dataset.lon),
+                        name: source
+                    };
+                } else {
+                    srcGeo = await geocode(source);
+                }
+
+                if (destInput.dataset.lat && destInput.dataset.lon) {
+                    dstGeo = {
+                        lat: parseFloat(destInput.dataset.lat),
+                        lng: parseFloat(destInput.dataset.lon),
+                        name: dest
+                    };
+                } else {
+                    dstGeo = await geocode(dest);
+                }
+
+                if (!srcGeo || !dstGeo) {
+                    showToast('Could not find one or both locations. Try selecting from suggestions.', 'error');
+                    return;
+                }
+
+                // Get route
+                const route = await getRoute(srcGeo, dstGeo);
+                if (!route) {
+                    showToast('Could not calculate route. Try different locations.', 'error');
+                    return;
+                }
+
+                // Vehicle parameters
+                const batteryKwh = parseFloat(document.getElementById('inputBattery').value) || selectedVehicle.batteryCapacity;
+                const chargePercent = parseFloat(document.getElementById('inputCharge').value) || 85;
+                const efficiency = parseFloat(document.getElementById('inputEfficiency').value) || selectedVehicle.efficiencyKmPerKwh;
+                const fullRange = efficiency * batteryKwh;
+                const stateRate = STATE_RATES[selectedState] || STATE_RATES['Kerala'];
+
+                // Calculations
+                const energyNeeded = BillingService.calculateEnergyNeeded(route.distanceKm, efficiency);
+                const remainingRange = BillingService.calculateRemainingRange(chargePercent, fullRange);
+                const isReachable = BillingService.checkReachability(remainingRange, route.distanceKm);
+                const bill = BillingService.generateBill(energyNeeded, stateRate.publicRate);
+                const co2Saved = BillingService.calculateCO2Saved(route.distanceKm);
+                const batteryEnd = BillingService.calculateBatteryEnd(chargePercent, energyNeeded, batteryKwh);
+                const fuelComparison = BillingService.compareFuelCost(route.distanceKm, bill.totalAmount);
+
+                // Update Results UI
+                document.getElementById('resDistance').innerHTML = `${route.distanceKm} <span class="text-xs font-normal">km</span>`;
+                const hrs = Math.floor(route.durationMin / 60);
+                const mins = route.durationMin % 60;
+                document.getElementById('resTime').textContent = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+                document.getElementById('resEnergy').innerHTML = `${energyNeeded} <span class="text-xs font-normal">kWh</span>`;
+                document.getElementById('resCO2').innerHTML = `${co2Saved} <span class="text-xs font-normal">kg</span>`;
+
+                // Reachability Badge
+                const badge = document.getElementById('reachBadge');
+                const reachIcon = document.getElementById('reachIcon');
+                const reachText = document.getElementById('reachText');
+                if (isReachable) {
+                    badge.className = 'reachable-badge flex items-center gap-3 p-4 rounded-xl text-white font-bold text-sm';
+                    reachIcon.textContent = 'check_circle';
+                    reachText.textContent = `Reachable! Battery at ${batteryEnd}% on arrival (Range: ${remainingRange.toFixed(0)} km)`;
+                } else {
+                    badge.className = 'not-reachable-badge flex items-center gap-3 p-4 rounded-xl text-white font-bold text-sm';
+                    reachIcon.textContent = 'warning';
+                    reachText.textContent = `Charging required! Range: ${remainingRange.toFixed(0)} km, Trip: ${route.distanceKm} km`;
+                }
+
+                // Cost breakdown
+                document.getElementById('resChargingCost').textContent = formatINR(bill.chargingCost);
+                document.getElementById('resTotalCost').textContent = formatINR(bill.totalAmount);
+
+                // Fuel comparison
+                document.getElementById('cmpEV').textContent = formatINR(bill.totalAmount);
+                document.getElementById('cmpPetrol').textContent = formatINR(fuelComparison.petrolCost);
+                document.getElementById('cmpDiesel').textContent = formatINR(fuelComparison.dieselCost);
+                document.getElementById('cmpSaving').textContent = formatINR(fuelComparison.savingsVsPetrol) + ` (${fuelComparison.savingsPercentVsPetrol}%)`;
+
+                // Show results
+                document.getElementById('resultsSection').classList.remove('hidden');
+
+                // Draw route on map
+                if (routeLayer) map.removeLayer(routeLayer);
+                routeLayer = L.geoJSON(route.geometry, {
+                    style: { color: '#004ac6', weight: 4, opacity: 0.8, dashArray: '0' }
+                }).addTo(map);
+
+                // Source & Destination markers
+                const srcIcon = L.divIcon({
+                    className: '', html: `<div style="background:#004ac6; width:14px; height:14px; border-radius:50%; border:3px solid white; box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>`,
+                    iconSize: [14, 14], iconAnchor: [7, 7]
+                });
+                const dstIcon = L.divIcon({
+                    className: '', html: `<div style="background:#006c49; width:14px; height:14px; border-radius:50%; border:3px solid white; box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>`,
+                    iconSize: [14, 14], iconAnchor: [7, 7]
+                });
+                L.marker([srcGeo.lat, srcGeo.lng], { icon: srcIcon }).addTo(map).bindPopup(`<b>Start:</b> ${source}`);
+                L.marker([dstGeo.lat, dstGeo.lng], { icon: dstIcon }).addTo(map).bindPopup(`<b>End:</b> ${dest}`);
+
+                map.fitBounds(routeLayer.getBounds(), { padding: [50, 50] });
+
+                // Show nearest station card
+                if (!isReachable) {
+                    const midLat = (srcGeo.lat + dstGeo.lat) / 2;
+                    const midLng = (srcGeo.lng + dstGeo.lng) / 2;
+                    const nearest = StationService.getNearestStations(midLat, midLng, 1)[0];
+                    if (nearest) {
+                        document.getElementById('stopName').textContent = nearest.name;
+                        document.getElementById('stopInfo').textContent = `${nearest.city}, ${nearest.state} • ${nearest.connectorTypes.join(', ')}`;
+                        document.getElementById('stopCharge').textContent = nearest.pricePerUnit > 0 ? `₹${nearest.pricePerUnit}/kWh` : 'Free';
+                        document.getElementById('stopBar').style.width = '75%';
+                        document.getElementById('stopCard').classList.remove('hidden');
+                    }
+                }
+
+                // Store route coordinates for GPS tracking
+                routeCoordinates = route.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+
+                // Store for save
+                lastTripData = {
+                    source, destination: dest, distanceKm: route.distanceKm, durationMin: route.durationMin,
+                    batteryStartPercent: chargePercent, batteryEndPercent: batteryEnd,
+                    energyNeededKwh: energyNeeded, estimatedCost: bill.totalAmount,
+                    routeType: selectedRoutePref, vehicleName: selectedVehicle.name,
+                    vehicleId: null, bill, co2Saved, fuelComparison, state: selectedState,
+                    srcCoords: srcGeo, dstCoords: dstGeo
+                };
+
+                // Persist planned trip so it appears in Trip History immediately
+                try {
+                    const userId = AuthService.currentUser?.uid || 'demo_user';
+                    const planned = await TripService.saveTrip(userId, { ...lastTripData, status: 'planned' });
+                    lastTripData.id = planned?.id || null;
+                } catch (e) {
+                    console.warn('Auto-save planned trip failed:', e);
+                }
+
+                // Show Start Trip button
+                document.getElementById('btnStartTrip').classList.remove('hidden');
+
+                showToast('Trip planned successfully!', 'success');
+
+            } catch (e) {
+                console.error('Plan trip error:', e);
+                showToast('An error occurred while planning. Please try again.', 'error');
+            } finally {
+                btn.innerHTML = '⚡ Plan Trip';
+                btn.disabled = false;
+            }
+        });
+
+        // ============================================================
+        // SAVE TRIP
+        // ============================================================
+        document.getElementById('btnSaveTrip').addEventListener('click', async () => {
+            if (!lastTripData) {
+                showToast('Plan a trip first before saving', 'warning');
+                return;
+            }
+            const btn = document.getElementById('btnSaveTrip');
+            btn.innerHTML = '<span class="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> Saving...';
+            btn.disabled = true;
+
+            try {
+                const userId = AuthService.currentUser?.uid || 'demo_user';
+                if (lastTripData.id) {
+                    await TripService.updateTrip(userId, lastTripData.id, { ...lastTripData, status: 'completed' });
+                    showToast(`Trip completed! Invoice: ${lastTripData.bill.invoiceNumber}`, 'success');
+                } else {
+                    await TripService.saveTrip(userId, { ...lastTripData, status: 'completed' });
+                    showToast(`Trip saved! Invoice: ${lastTripData.bill.invoiceNumber}`, 'success');
+                }
+                lastTripData = null;
+            } catch (e) {
+                showToast('Failed to save trip', 'error');
+            } finally {
+                btn.innerHTML = '<span class="material-symbols-outlined text-lg">save</span> Save Trip & Generate Bill';
+                btn.disabled = false;
+            }
+        });
+
+        // ============================================================
+        // START TRIP - GPS NAVIGATION
+        // ============================================================
+        document.getElementById('btnStartTrip').addEventListener('click', () => {
+            if (!lastTripData) {
+                showToast('Plan a trip first', 'warning');
+                return;
+            }
+            startGPSNavigation();
+        });
+
+        function startGPSNavigation() {
+            if (!navigator.geolocation) {
+                showToast('Geolocation is not supported by your browser', 'error');
+                return;
+            }
+
+            isNavigating = true;
+            showToast('Navigation started! Follow the route.', 'success');
+
+            // Update button to show stop navigation
+            const btnStart = document.getElementById('btnStartTrip');
+            btnStart.innerHTML = '<span class="material-symbols-outlined text-xl" style="font-variation-settings: \'FILL\' 1;">stop</span> Stop Navigation';
+            btnStart.classList.remove('primary-gradient');
+            btnStart.classList.add('bg-error');
+            btnStart.onclick = stopGPSNavigation;
+
+            // Create GPS arrow marker
+            createGPSArrow();
+
+            // Start watching position
+            gpsWatchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude, speed, heading } = position.coords;
+                    updateGPSArrow(latitude, longitude, heading);
+                    
+                    // Update map center to follow user
+                    map.setView([latitude, longitude], map.getZoom(), { animate: true, duration: 0.5 });
+                },
+                (error) => {
+                    console.error('GPS Error:', error);
+                    if (error.code === 1) {
+                        showToast('Location access denied. Please enable location services.', 'error');
+                    } else if (error.code === 2) {
+                        showToast('Location unavailable. Check your connection.', 'error');
+                    } else if (error.code === 3) {
+                        console.warn('Location request timed out');
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function stopGPSNavigation() {
+            isNavigating = false;
+            
+            // Stop watching position
+            if (gpsWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+                gpsWatchId = null;
+            }
+
+            // Remove GPS arrow
+            if (gpsArrowMarker) {
+                map.removeLayer(gpsArrowMarker);
+                gpsArrowMarker = null;
+            }
+
+            // Reset button
+            const btnStart = document.getElementById('btnStartTrip');
+            btnStart.innerHTML = '<span class="material-symbols-outlined text-xl" style="font-variation-settings: \'FILL\' 1;">navigation</span> Start Navigation';
+            btnStart.classList.remove('bg-error');
+            btnStart.classList.add('primary-gradient');
+            btnStart.onclick = () => startGPSNavigation();
+
+            showToast('Navigation stopped', 'info');
+        }
+
+        function createGPSArrow() {
+            const arrowIcon = L.divIcon({
+                className: 'gps-arrow',
+                html: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 4L24 16H32L26 22L28 34L20 28L12 34L14 22L8 16H16L20 4Z" 
+                          fill="#004ac6" stroke="white" stroke-width="2"/>
+                </svg>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+
+            // Try to get initial position
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    gpsArrowMarker = L.marker([latitude, longitude], { icon: arrowIcon, zIndexOffset: 1000 }).addTo(map);
+                    map.setView([latitude, longitude], 15);
+                },
+                (error) => {
+                    // Fallback to source location if GPS fails
+                    if (lastTripData && lastTripData.srcCoords) {
+                        gpsArrowMarker = L.marker([lastTripData.srcCoords.lat, lastTripData.srcCoords.lng], { icon: arrowIcon, zIndexOffset: 1000 }).addTo(map);
+                    }
+                }
+            );
+        }
+
+        function updateGPSArrow(lat, lng, heading) {
+            if (!gpsArrowMarker) return;
+            
+            gpsArrowMarker.setLatLng([lat, lng]);
+            
+            // Rotate arrow based on heading if available
+            if (heading !== null && heading !== undefined) {
+                const element = gpsArrowMarker.getElement();
+                if (element) {
+                    element.style.transform = `rotate(${heading}deg)`;
+                }
+            }
+        }
+
+        // ============================================================
+        // VOICE SEARCH
+        // ============================================================
+        const voiceSupported = VoiceService.init();
+
+        function setupVoiceButton(btnId, inputId) {
+            const btn = document.getElementById(btnId);
+            if (!voiceSupported) {
+                btn.title = 'Voice search not supported in this browser';
+                btn.style.opacity = '0.3';
+                return;
+            }
+            btn.addEventListener('click', () => {
+                const icon = btn.querySelector('.material-symbols-outlined');
+                icon.textContent = 'graphic_eq';
+                icon.style.color = '#ba1a1a';
+                btn.classList.add('orb-listening');
+
+                VoiceService.start(
+                    (transcript) => {
+                        document.getElementById(inputId).value = transcript;
+                        icon.textContent = 'mic';
+                        icon.style.color = '';
+                        btn.classList.remove('orb-listening');
+                        showToast(`Voice: "${transcript}"`, 'info');
+                    },
+                    (err) => {
+                        icon.textContent = 'mic';
+                        icon.style.color = '';
+                        btn.classList.remove('orb-listening');
+                    },
+                    () => {
+                        icon.textContent = 'mic';
+                        icon.style.color = '';
+                        btn.classList.remove('orb-listening');
+                    }
+                );
+            });
+        }
+        setupVoiceButton('voiceSource', 'inputSource');
+        setupVoiceButton('voiceDest', 'inputDest');
+
+        // Orb mic (full voice command)
+        const orbMic = document.getElementById('orbMic');
+        const voicePrompt = document.getElementById('voicePrompt');
+        const voiceText = document.getElementById('voiceText');
+        if (voiceSupported) {
+            orbMic.addEventListener('click', () => {
+                orbMic.classList.add('orb-listening');
+                voiceText.textContent = 'Listening...';
+                voicePrompt.classList.remove('hidden');
+
+                VoiceService.start(
+                    (transcript) => {
+                        voiceText.textContent = `"${transcript}"`;
+                        orbMic.classList.remove('orb-listening');
+                        const parsed = VoiceService.parseCommand(transcript);
+                        if (parsed.type === 'trip') {
+                            document.getElementById('inputSource').value = parsed.source;
+                            document.getElementById('inputDest').value = parsed.destination;
+                            showToast(`Voice command: Trip from ${parsed.source} to ${parsed.destination}`, 'success');
+                        } else if (parsed.type === 'station_search') {
+                            showToast(`Finding stations near ${parsed.location}...`, 'info');
+                        } else {
+                            showToast(`Voice input: "${transcript}"`, 'info');
+                        }
+                    },
+                    () => { orbMic.classList.remove('orb-listening'); voiceText.textContent = '"Try: Plan trip from Kochi to Trivandrum"'; },
+                    () => { orbMic.classList.remove('orb-listening'); }
+                );
+            });
+        }
+
+        // ============================================================
+        // AUTOCOMPLETE SERVICE
+        // ============================================================
+        let sourceSearchTimeout = null;
+        let destSearchTimeout = null;
+        let activeAutocompleteIndex = -1;
+        let currentAutocompleteItems = [];
+
+        // Debounce function to limit API calls
+        function debounce(func, wait) {
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(func._timeout);
+                    func(...args);
+                };
+                clearTimeout(func._timeout);
+                func._timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Search locations using Nominatim API (India only)
+        async function searchLocations(query, callback) {
+            if (!query || query.length < 2) {
+                callback([]);
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ', India')}&format=json&limit=5&addressdetails=1&countrycodes=in`
+                );
+                const data = await response.json();
+                callback(data);
+            } catch (error) {
+                console.error('Location search failed:', error);
+                callback([]);
+            }
+        }
+
+        // Format location display name
+        function formatLocationName(place) {
+            const addr = place.address || {};
+            const name = place.display_name.split(',')[0];
+            const city = addr.city || addr.town || addr.village || addr.district || '';
+            const state = addr.state || '';
+            return {
+                name: name,
+                secondary: [city, state].filter(Boolean).join(', ')
+            };
+        }
+
+        // Show autocomplete dropdown
+        function showAutocomplete(dropdownId, places, inputId, containerId) {
+            const dropdown = document.getElementById(dropdownId);
+            const container = document.getElementById(containerId);
+            
+            if (!places || places.length === 0) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            currentAutocompleteItems = places;
+            activeAutocompleteIndex = -1;
+
+            dropdown.innerHTML = places.map((place, index) => {
+                const formatted = formatLocationName(place);
+                return `
+                    <div class="autocomplete-item" data-index="${index}" data-lat="${place.lat}" data-lon="${place.lon}">
+                        <div class="autocomplete-item-main">
+                            <span class="material-symbols-outlined">location_on</span>
+                            ${formatted.name}
+                        </div>
+                        ${formatted.secondary ? `<div class="autocomplete-item-secondary">${formatted.secondary}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            // Add click handlers
+            dropdown.querySelectorAll('.autocomplete-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const lat = item.dataset.lat;
+                    const lon = item.dataset.lon;
+                    const index = parseInt(item.dataset.index);
+                    const selectedPlace = places[index];
+                    const formatted = formatLocationName(selectedPlace);
+                    
+                    document.getElementById(inputId).value = formatted.name;
+                    document.getElementById(inputId).dataset.lat = lat;
+                    document.getElementById(inputId).dataset.lon = lon;
+                    dropdown.classList.add('hidden');
+                });
+            });
+
+            dropdown.classList.remove('hidden');
+        }
+
+        // Hide autocomplete dropdown
+        function hideAutocomplete(dropdownId) {
+            document.getElementById(dropdownId).classList.add('hidden');
+        }
+
+        // Setup autocomplete for an input
+        function setupAutocomplete(inputId, dropdownId, containerId) {
+            const input = document.getElementById(inputId);
+            const dropdown = document.getElementById(dropdownId);
+            const container = document.getElementById(containerId);
+
+            input.addEventListener('input', debounce((e) => {
+                const query = e.target.value.trim();
+                
+                if (query.length < 2) {
+                    hideAutocomplete(dropdownId);
+                    return;
+                }
+
+                // Show loading
+                dropdown.innerHTML = '<div class="autocomplete-loading">Searching locations...</div>';
+                dropdown.classList.remove('hidden');
+
+                searchLocations(query, (places) => {
+                    showAutocomplete(dropdownId, places, inputId, containerId);
+                });
+            }, 300));
+
+            // Keyboard navigation
+            input.addEventListener('keydown', (e) => {
+                const items = dropdown.querySelectorAll('.autocomplete-item');
+                if (!items.length) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeAutocompleteIndex = Math.min(activeAutocompleteIndex + 1, items.length - 1);
+                    updateActiveItem(items);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeAutocompleteIndex = Math.max(activeAutocompleteIndex - 1, 0);
+                    updateActiveItem(items);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (activeAutocompleteIndex >= 0 && activeAutocompleteIndex < items.length) {
+                        items[activeAutocompleteIndex].click();
+                    }
+                } else if (e.key === 'Escape') {
+                    hideAutocomplete(dropdownId);
+                }
+            });
+
+            // Hide when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!container.contains(e.target)) {
+                    hideAutocomplete(dropdownId);
+                }
+            });
+
+            // Hide on focus loss
+            input.addEventListener('blur', () => {
+                setTimeout(() => hideAutocomplete(dropdownId), 200);
+            });
+        }
+
+        // Update active autocomplete item
+        function updateActiveItem(items) {
+            items.forEach((item, index) => {
+                if (index === activeAutocompleteIndex) {
+                    item.classList.add('active');
+                    item.scrollIntoView({ block: 'nearest' });
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        populateVehicles();
+        populateStates();
+        initMap();
+        setupAutocomplete('inputSource', 'sourceAutocomplete', 'sourceContainer');
+        setupAutocomplete('inputDest', 'destAutocomplete', 'destContainer');
+    </script>
+</body>
+</html>

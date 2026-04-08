@@ -1,0 +1,360 @@
+﻿<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>VoltRoute | Trip History</title>
+    <meta name="description" content="Review your electric vehicle trip history — routes, costs, and energy usage." />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: { extend: {
+                colors: { "on-background":"#191b23","background":"#faf8ff","on-secondary-container":"#00714d","on-error":"#ffffff","outline":"#737686","on-surface-variant":"#434655","surface-container":"#ededf9","surface-container-highest":"#e1e2ed","secondary-fixed":"#6ffbbe","primary-fixed":"#dbe1ff","error-container":"#ffdad6","on-primary":"#ffffff","error":"#ba1a1a","outline-variant":"#c3c6d7","on-surface":"#191b23","surface":"#faf8ff","secondary":"#006c49","surface-container-high":"#e7e7f3","secondary-container":"#6cf8bb","tertiary":"#4d556b","surface-container-low":"#f3f3fe","inverse-primary":"#b4c5ff","primary-container":"#2563eb","primary":"#004ac6","surface-variant":"#e1e2ed","on-primary-container":"#eeefff","on-secondary":"#ffffff","surface-container-lowest":"#ffffff","inverse-surface":"#2e3039","on-tertiary-fixed":"#131b2e","tertiary-fixed":"#dae2fd" },
+                borderRadius: { DEFAULT:"0.25rem", lg:"0.5rem", xl:"0.75rem", full:"9999px" },
+                fontFamily: { headline:["Manrope"], body:["Inter"], label:["Inter"] }
+            }}
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .fade-in { animation: fadeIn 0.4s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .trip-card { animation: fadeIn 0.4s ease forwards; animation-fill-mode: both; }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl flex justify-between items-center px-6 h-16">
+        <div class="flex items-center gap-8">
+            <a href="/app/main_dashboard/code.html" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+            <nav class="hidden md:flex items-center gap-6">
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-body" href="/app/main_dashboard/code.html">Dashboard</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-body" href="/app/analytics_dashboard/code.html">Analytics</a>
+                <a class="text-blue-700 font-bold border-b-2 border-blue-600 font-body" href="/app/trip_history/code.html">History</a>
+                <a class="text-slate-500 font-medium hover:text-blue-600 transition-colors font-body" href="/app/settings/code.html">Preferences</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="relative group hidden sm:block">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                    <span class="material-symbols-outlined text-slate-400 text-sm">search</span>
+                </div>
+                <input id="searchInput" class="bg-surface-container-low rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary w-64 border-none" placeholder="Search trips..." type="text"/>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-white text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+            </div>
+        </div>
+    </header>
+    <!-- SideNav -->
+    <aside class="fixed left-0 top-0 h-full pt-20 z-40 w-64 hidden lg:flex flex-col bg-slate-50">
+        <div class="px-6 mb-8">
+            <h2 class="text-lg font-black tracking-widest uppercase text-slate-900 font-headline">The Kinetic Horizon</h2>
+            <p class="text-xs text-slate-500 font-medium">Precision EV Navigation</p>
+        </div>
+        <nav class="flex-1 space-y-1">
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span> Dashboard</a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/analytics_dashboard/code.html"><span class="material-symbols-outlined">insights</span> Analytics</a>
+            <a class="flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-700 rounded-xl mx-2 shadow-sm" href="/app/trip_history/code.html"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">history</span> History</a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/settings/code.html"><span class="material-symbols-outlined">settings</span> Preferences</a>
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl mx-2 transition-transform duration-200 hover:translate-x-1" href="/app/volt_path/code.html"><span class="material-symbols-outlined">ev_station</span> Stations</a>
+        </nav>
+        <div class="p-4 mx-2 mb-6 bg-primary rounded-xl text-white">
+            <p class="text-xs font-bold uppercase tracking-wider mb-2">Pro Tip</p>
+            <p class="text-sm opacity-90">Save trips to track your EV cost savings over time.</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 pt-20 px-6 pb-24">
+        <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <h1 class="text-4xl font-extrabold tracking-tight font-headline text-on-surface mb-2">Trip History</h1>
+                <p class="text-slate-500 font-medium">Review and manage your electric journeys and cost efficiency.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <select id="filterStatus" class="px-4 py-2.5 bg-surface-container-low text-on-surface rounded-xl text-sm border-none focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    <option value="all">All Status</option>
+                    <option value="completed">Completed</option>
+                    <option value="planned">Planned</option>
+                </select>
+                <select id="filterSort" class="px-4 py-2.5 bg-surface-container-low text-on-surface rounded-xl text-sm border-none focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="distance">Distance</option>
+                    <option value="cost">Cost</option>
+                </select>
+                <button id="btnExport" class="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm shadow-lg shadow-primary/20 hover:opacity-90 transition-all">
+                    <span class="material-symbols-outlined text-sm">download</span> Export CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Bar -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-surface-container-lowest p-4 rounded-2xl shadow-sm">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Trips</p>
+                <p id="statTrips" class="text-2xl font-extrabold font-headline mt-1">0</p>
+            </div>
+            <div class="bg-surface-container-lowest p-4 rounded-2xl shadow-sm">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Distance</p>
+                <p id="statDistance" class="text-2xl font-extrabold font-headline mt-1">0 <span class="text-sm text-slate-400">km</span></p>
+            </div>
+            <div class="bg-secondary-container/20 p-4 rounded-2xl shadow-sm">
+                <p class="text-[10px] font-bold text-on-secondary-container uppercase tracking-widest">Total Saved</p>
+                <p id="statSaved" class="text-2xl font-extrabold font-headline text-secondary mt-1">₹0</p>
+            </div>
+            <div class="bg-blue-50 p-4 rounded-2xl shadow-sm">
+                <p class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">CO₂ Avoided</p>
+                <p id="statCO2" class="text-2xl font-extrabold font-headline text-blue-700 mt-1">0 <span class="text-sm text-blue-400">kg</span></p>
+            </div>
+        </div>
+
+        <!-- Trip Cards -->
+        <div id="tripList" class="grid grid-cols-1 gap-4"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-20">
+            <span class="material-symbols-outlined text-6xl text-slate-300 mb-4">route</span>
+            <h3 class="text-xl font-bold text-slate-400 mb-2">No trips yet</h3>
+            <p class="text-sm text-slate-400 mb-6">Plan your first EV trip to start tracking your journey.</p>
+            <a href="/app/main_dashboard/code.html" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/20">
+                <span class="material-symbols-outlined text-lg">add_road</span> Plan a Trip
+            </a>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="mt-10 flex items-center justify-between"></div>
+
+        <!-- Professional Footer -->
+        <footer class="bg-white border-t border-slate-100 pt-16 pb-8 mt-24 -mx-6 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+                    <div class="col-span-1 lg:col-span-1">
+                        <a href="#" class="text-2xl font-bold tracking-tighter text-blue-700 font-headline">VoltRoute</a>
+                        <p class="mt-4 text-slate-500 text-sm leading-relaxed max-w-xs font-body">
+                            Accelerating the transition to sustainable mobility with precision EV intelligence and real-time navigation.
+                        </p>
+                        <div class="flex gap-4 mt-6">
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">public</span></a>
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">alternate_email</span></a>
+                            <a href="#" class="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-primary/10 hover:text-primary transition-all"><span class="material-symbols-outlined text-sm">share</span></a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Platform</h4>
+                        <ul class="space-y-4 text-sm text-slate-500 font-medium font-body">
+                            <li><a href="/app/main_dashboard/code.html" class="hover:text-blue-600 transition-colors">Trip Planner</a></li>
+                            <li><a href="/app/volt_path/code.html" class="hover:text-blue-600 transition-colors">Station Explorer</a></li>
+                            <li><a href="/app/analytics_dashboard/code.html" class="hover:text-blue-600 transition-colors">Insights Dashboard</a></li>
+                            <li><a href="/app/trip_history/code.html" class="text-blue-600">Journey History</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Account</h4>
+                        <ul class="space-y-4 text-sm text-slate-500 font-medium font-body">
+                            <li><a href="/app/settings/code.html" class="hover:text-blue-600 transition-colors">Preferences</a></li>
+                            <li><a href="/app/settings/code.html" class="hover:text-blue-600 transition-colors">Manage Vehicles</a></li>
+                            <li><a href="#" class="hover:text-blue-600 transition-colors">Privacy Settings</a></li>
+                            <li><a href="#" class="hover:text-blue-600 transition-colors">Support Center</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-900 mb-6 font-headline">Status</h4>
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-2.5 h-2.5 bg-secondary rounded-full animate-pulse"></div>
+                                <span class="text-xs font-bold text-secondary font-headline">Systems Optimal</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Active Journeys: 98,242</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-100 gap-4">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.1em]">© 2026 VoltRoute EV Platform. Built for the Kinetic Horizon.</p>
+                    <div class="flex gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                        <a href="#" class="hover:text-blue-600 transition-colors">Privacy</a>
+                        <a href="#" class="hover:text-blue-600 transition-colors">Terms</a>
+                        <a href="#" class="hover:text-blue-600 transition-colors">Cookie Policy</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- FAB -->
+    <a href="/app/main_dashboard/code.html" class="fixed bottom-20 lg:bottom-8 right-8 w-14 h-14 bg-gradient-to-br from-primary to-primary-container text-white rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 z-50">
+        <span class="material-symbols-outlined text-3xl">add_road</span>
+    </a>
+
+    <!-- Mobile Nav -->
+    <nav class="lg:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl h-16 flex items-center justify-around px-4 z-50 border-t border-slate-100">
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/main_dashboard/code.html"><span class="material-symbols-outlined">map</span><span class="text-[10px]">Dashboard</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/analytics_dashboard/code.html"><span class="material-symbols-outlined">insights</span><span class="text-[10px]">Analytics</span></a>
+        <a class="flex flex-col items-center gap-1 text-blue-700 font-bold" href="/app/trip_history/code.html"><span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">history</span><span class="text-[10px]">History</span></a>
+        <a class="flex flex-col items-center gap-1 text-slate-500" href="/app/settings/code.html"><span class="material-symbols-outlined">settings</span><span class="text-[10px]">Settings</span></a>
+    </nav>
+
+    <script type="module">
+        import { AuthService, TripService, BillingService, showToast, formatINR, formatDate, formatTime, PAGES, IS_DEMO_MODE } from '/app/app-services.js';
+
+        let allTrips = [];
+        const ITEMS_PER_PAGE = 6;
+        let currentPage = 1;
+
+        // Auth guard
+        let demoUser = null;
+        try { demoUser = JSON.parse(localStorage.getItem('vr_demo_user')); } catch(e) {}
+        AuthService.init((user) => { if (!user && !demoUser) window.location.href = PAGES.auth; });
+
+        // Load trips
+        async function loadTrips() {
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            let userTrips = [];
+            try { userTrips = await TripService.getTrips(userId); } catch(e) {}
+            // In demo mode, TripService.getTrips already includes demo seed data.
+            const demoTrips = IS_DEMO_MODE ? [] : TripService.getDemoTrips();
+            allTrips = [...userTrips, ...demoTrips];
+            renderTrips();
+            updateStats();
+        }
+
+        function getFilteredTrips() {
+            let trips = [...allTrips];
+            const status = document.getElementById('filterStatus').value;
+            const sort = document.getElementById('filterSort').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            if (status !== 'all') trips = trips.filter(t => t.status === status);
+            if (search) trips = trips.filter(t => (t.source + t.destination).toLowerCase().includes(search));
+
+            switch (sort) {
+                case 'oldest': trips.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)); break;
+                case 'distance': trips.sort((a, b) => (b.distanceKm || 0) - (a.distanceKm || 0)); break;
+                case 'cost': trips.sort((a, b) => (b.estimatedCost || 0) - (a.estimatedCost || 0)); break;
+                default: trips.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            }
+            return trips;
+        }
+
+        function renderTrips() {
+            const trips = getFilteredTrips();
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const pageTrips = trips.slice(start, start + ITEMS_PER_PAGE);
+            const container = document.getElementById('tripList');
+
+            if (trips.length === 0) {
+                container.innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            container.innerHTML = pageTrips.map((trip, i) => {
+                const isCompleted = trip.status === 'completed';
+                const statusBg = isCompleted ? 'bg-secondary-container text-on-secondary-container' : 'bg-tertiary-fixed text-on-tertiary-fixed';
+                const statusLabel = isCompleted ? 'Completed' : 'Planned';
+                const cardBg = isCompleted ? 'bg-surface-container-lowest' : 'bg-surface-container-low/50 border border-dashed border-outline-variant';
+                return `
+                <div class="trip-card ${cardBg} rounded-xl p-5 transition-all hover:shadow-xl hover:shadow-slate-200/50 flex flex-col md:flex-row md:items-center gap-6 group" style="animation-delay: ${i * 80}ms">
+                    <div class="flex-shrink-0 w-16 h-16 rounded-xl bg-primary-fixed flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary text-2xl">${isCompleted ? 'check_circle' : 'schedule'}</span>
+                    </div>
+                    <div class="flex-grow grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date</p>
+                            <p class="font-bold text-on-surface text-sm">${formatDate(trip.createdAt)}</p>
+                            <p class="text-xs text-slate-500">${trip.vehicleName || 'EV Vehicle'}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Route</p>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-on-surface text-sm">${trip.source}</span>
+                                <span class="material-symbols-outlined text-slate-300 text-sm">east</span>
+                                <span class="font-bold text-on-surface text-sm">${trip.destination}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 capitalize">${(trip.routeType || 'fastest').replace('_', ' ')}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Distance</p>
+                                <p class="font-bold text-on-surface text-sm">${trip.distanceKm} km</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cost</p>
+                                <p class="font-bold text-on-surface text-sm">${formatINR(trip.estimatedCost)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center md:justify-end gap-3">
+                            <span class="px-3 py-1 ${statusBg} rounded-full text-xs font-bold uppercase tracking-wide">${statusLabel}</span>
+                            <button onclick="deleteTrip('${trip.id}')" class="p-2 bg-surface-container-low rounded-lg hover:bg-error/10 hover:text-error transition-colors" title="Delete">
+                                <span class="material-symbols-outlined text-sm">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Pagination
+            const totalPages = Math.ceil(trips.length / ITEMS_PER_PAGE);
+            const pag = document.getElementById('pagination');
+            if (totalPages <= 1) { pag.innerHTML = ''; return; }
+            pag.innerHTML = `
+                <p class="text-sm text-slate-500">Showing ${start + 1}–${Math.min(start + ITEMS_PER_PAGE, trips.length)} of ${trips.length} trips</p>
+                <div class="flex gap-2">
+                    ${currentPage > 1 ? `<button onclick="changePage(${currentPage - 1})" class="p-2 rounded-lg bg-white hover:bg-slate-100"><span class="material-symbols-outlined">chevron_left</span></button>` : ''}
+                    ${Array.from({ length: totalPages }, (_, i) => `<button onclick="changePage(${i + 1})" class="w-10 h-10 rounded-lg ${i + 1 === currentPage ? 'bg-primary text-white font-bold' : 'bg-white text-on-surface hover:bg-slate-100'} flex items-center justify-center">${i + 1}</button>`).join('')}
+                    ${currentPage < totalPages ? `<button onclick="changePage(${currentPage + 1})" class="p-2 rounded-lg bg-white hover:bg-slate-100"><span class="material-symbols-outlined">chevron_right</span></button>` : ''}
+                </div>`;
+        }
+
+        function updateStats() {
+            const completed = allTrips.filter(t => t.status === 'completed');
+            document.getElementById('statTrips').textContent = allTrips.length;
+            document.getElementById('statDistance').innerHTML = `${completed.reduce((s, t) => s + (t.distanceKm || 0), 0).toLocaleString()} <span class="text-sm text-slate-400">km</span>`;
+            const totalCost = completed.reduce((s, t) => s + (t.estimatedCost || 0), 0);
+            const petrolCost = completed.reduce((s, t) => s + ((t.distanceKm || 0) / 15 * 105), 0);
+            document.getElementById('statSaved').textContent = formatINR(petrolCost - totalCost);
+            document.getElementById('statCO2').innerHTML = `${completed.reduce((s, t) => s + BillingService.calculateCO2Saved(t.distanceKm || 0), 0).toFixed(0)} <span class="text-sm text-blue-400">kg</span>`;
+        }
+
+        // Global functions for inline handlers
+        window.changePage = (p) => { currentPage = p; renderTrips(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        window.deleteTrip = async (id) => {
+            if (!confirm('Delete this trip?')) return;
+            const userId = AuthService.currentUser?.uid || 'demo_user';
+            try { await TripService.deleteTrip(userId, id); } catch(e) {}
+            allTrips = allTrips.filter(t => t.id !== id);
+            renderTrips(); updateStats();
+            showToast('Trip deleted', 'info');
+        };
+
+        // Filters
+        document.getElementById('filterStatus').addEventListener('change', () => { currentPage = 1; renderTrips(); });
+        document.getElementById('filterSort').addEventListener('change', () => { currentPage = 1; renderTrips(); });
+        document.getElementById('searchInput').addEventListener('input', () => { currentPage = 1; renderTrips(); });
+
+        // Export CSV
+        document.getElementById('btnExport').addEventListener('click', () => {
+            const trips = getFilteredTrips();
+            let csv = 'Date,Source,Destination,Distance (km),Duration (min),Energy (kWh),Cost (₹),Status,Vehicle\n';
+            trips.forEach(t => {
+                csv += `${formatDate(t.createdAt)},${t.source},${t.destination},${t.distanceKm},${t.durationMin || ''},${t.energyNeededKwh || ''},${t.estimatedCost},${t.status},${t.vehicleName || ''}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `voltroute_trips_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click(); URL.revokeObjectURL(url);
+            showToast('CSV exported successfully!', 'success');
+        });
+
+        // Init
+        setTimeout(loadTrips, 300);
+    </script>
+</body>
+</html>
