@@ -3,19 +3,27 @@ node_modules/
 
 # Next.js build output
 .next/
+out/
 
-# Environment variables (keep .env.example, ignore .env.local)
+# Environment variables
 .env.local
 .env*.local
 
 # Firebase admin credentials
 *.json
 !firebase.json
-!firestore.indexes.json
 !database.rules.json
 !package.json
 !package-lock.json
 !tsconfig.json
+
+# Flutter / mobile
+voltroute_mobile/
+*.dart_tool/
+build/
+
+# Stitch source (served from public/app)
+stitch/
 
 # OS
 .DS_Store
@@ -24,3 +32,8 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# IDE
+.vscode/
+.kiro/
+.qoder/
