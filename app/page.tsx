@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 
 export default function Home() {
-  redirect('/app/authentication/code.html');
+  // Serve the landing page from public/index.html
+  redirect('/index.html');
 }

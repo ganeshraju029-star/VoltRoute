@@ -24,6 +24,7 @@ build/
 
 # Stitch source (served from public/app)
 stitch/
+stitch_ev_trip_planner_ui/
 
 # OS
 .DS_Store
